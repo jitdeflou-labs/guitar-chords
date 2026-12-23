@@ -1,0 +1,59 @@
+# Sonido de guitarra clásica
+
+Las grabaciones proceden de [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/systems/instruments/meta-nylon-guitar/README.md), dentro de [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/README.md). El [inventario del instrumento](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/systems/instruments/meta-nylon-guitar/manifest.json) identifica la colección como `CC0-1.0`. Se puede consultar la [dedicación CC0 1.0](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/LICENSE).
+
+Se usó la revisión `a35af6ccc89efbb119778d41d12db03ecafb3889` y la capa de pulsación con los dedos `Vel01Finger`. Las veinte combinaciones cubren las catorce posiciones. Dos cuerdas que dan la misma altura pueden tener timbres diferentes. Cada archivo identifica la cuerda y el traste de origen.
+
+## Archivos
+
+Las claves `sN-fM` indican la cuerda N y el traste M. El navegador da preferencia a Ogg Vorbis cuando declara soporte. Si el formato falla, intenta la alternativa. Las dos colecciones se sirven desde `public/assets/audio/nylon/`.
+
+| Conjunto | Tamaño | Preparación |
+| --- | ---: | --- |
+| Ogg Vorbis | 1 146 588 bytes | Originales de Meta con nombres locales |
+| AAC en M4A | 1 075 446 bytes | Copias para navegadores que necesitan otro formato |
+
+La primera posición, Am, prepara cinco grabaciones que suman 297 520 bytes en Ogg. El resto se solicita a medida que cambia la posición. Las grabaciones ya decodificadas se reutilizan en la página. Las solicitudes fallidas se retiran de la caché para permitir otro intento. El catálogo y los diagramas siguen disponibles si el audio falla.
+
+## Tratamiento y reproducción
+
+- Para preparar las copias M4A se decodificó el Ogg a PCM mono de 48 kHz y se guardó temporalmente en WAV de 16 bits. La conversión se realizó con `afconvert -f m4af -d aac -b 80000 entrada.wav salida.m4a` en macOS.
+- Se midió la fundamental de cada nota con una ventana de Hann sobre la región sostenida y una transformada de Fourier cerca de su frecuencia esperada. La referencia es A4 a 440 Hz. `src/lib/audio/samples.ts` conserva los pequeños desvíos observados en cents. Se corrigen con la tasa de reproducción de cada voz, conservando el archivo original.
+- Al decodificar se detecta el ataque y se conservan hasta 2 ms previos. El ajuste de nivel toma los primeros 300 ms de la nota y limita la ganancia según su pico. Un compresor en la salida conjunta controla los transitorios.
+- El rasgueo programado separa los ataques 38 ms. El arpegio los separa 460 ms. Para el gesto manual se tienen en cuenta los tiempos y la dirección del puntero, interpolando las cuerdas que haya cruzado entre eventos.
+- El contexto de reproducción se crea por interacción. Un cambio de posición invalida las cargas anteriores, cancela los indicadores pendientes y desvanece las voces activas. La salida queda en silencio al ocultar la página.
+
+## Afinación por comparación
+
+El afinador usa las seis tomas `sN-f0` del mismo instrumento. `openString` y `openFrequency` comparten la afinación del mástil. La frecuencia se calcula en temperamento igual respecto a La4 = 440 Hz. Cada repetición reproduce la toma desde su ataque, con el ajuste de afinación y de nivel de los acordes. La voz anterior se desvanece para evitar chasquidos.
+
+El intervalo de dos segundos comienza cuando el reproductor indica el ataque de la muestra. Solo se programa una repetición a la vez. Una descarga lenta retrasa el primer sonido sin acumular ataques. El control **Detener** invalida las cargas pendientes. Ante un error de ambos formatos se desactiva el bucle y se permite volver a tocar la cuerda.
+
+## Correspondencia de archivos
+
+La columna de origen se refiere a la [carpeta Ogg fijada para esta versión](https://github.com/facebookincubator/Meta-open-sound/tree/a35af6ccc89efbb119778d41d12db03ecafb3889/systems/instruments/meta-nylon-guitar/ogg). El manifiesto enumera los nombres con extensión WAV. El sufijo `s` de una altura en ese catálogo significa sostenido.
+
+| Clave | Nota | Original |
+| --- | --- | --- |
+| `s6-f0` | E2 | `INSGuitarNylon_StringLowE_Vel01Finger_E2_01.ogg` |
+| `s6-f1` | F2 | `INSGuitarNylon_StringLowE_Vel01Finger_F2_01.ogg` |
+| `s6-f3` | G2 | `INSGuitarNylon_StringLowE_Vel01Finger_G2_01.ogg` |
+| `s5-f0` | A2 | `INSGuitarNylon_StringA_Vel01Finger_A2_01.ogg` |
+| `s5-f2` | B2 | `INSGuitarNylon_StringA_Vel01Finger_B2_01.ogg` |
+| `s5-f3` | C3 | `INSGuitarNylon_StringA_Vel01Finger_C3_01.ogg` |
+| `s4-f0` | D3 | `INSGuitarNylon_StringD_Vel01Finger_D3_01.ogg` |
+| `s4-f2` | E3 | `INSGuitarNylon_StringD_Vel01Finger_E3_01.ogg` |
+| `s4-f3` | F3 | `INSGuitarNylon_StringD_Vel01Finger_F3_01.ogg` |
+| `s3-f0` | G3 | `INSGuitarNylon_StringG_Vel01Finger_G3_01.ogg` |
+| `s3-f1` | G♯3 | `INSGuitarNylon_StringG_Vel01Finger_Gs3_01.ogg` |
+| `s3-f2` | A3 | `INSGuitarNylon_StringG_Vel01Finger_A3_01.ogg` |
+| `s2-f0` | B3 | `INSGuitarNylon_StringB_Vel01Finger_B3_01.ogg` |
+| `s2-f1` | C4 | `INSGuitarNylon_StringB_Vel01Finger_C4_01.ogg` |
+| `s2-f2` | C♯4 | `INSGuitarNylon_StringB_Vel01Finger_Cs4_01.ogg` |
+| `s2-f3` | D4 | `INSGuitarNylon_StringB_Vel01Finger_D4_01.ogg` |
+| `s1-f0` | E4 | `INSGuitarNylon_StringHighE_Vel01Finger_E4_01.ogg` |
+| `s1-f1` | F4 | `INSGuitarNylon_StringHighE_Vel01Finger_F4_01.ogg` |
+| `s1-f2` | F♯4 | `INSGuitarNylon_StringHighE_Vel01Finger_Fs4_01.ogg` |
+| `s1-f3` | G4 | `INSGuitarNylon_StringHighE_Vel01Finger_G4_01.ogg` |
+
+Para comprobar el contenido desde la raíz del proyecto, usa `shasum -a 256 -c docs/audio.sha256`. Al modificar la colección hay que revisar la tabla, las desviaciones de afinación, ambas codificaciones y las pruebas de cobertura.

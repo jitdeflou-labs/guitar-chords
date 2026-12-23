@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 256 256">
+  <defs>
+    <radialGradient id="hole" cx=".44" cy=".94" r=".95">
+      <stop stop-color="#462416"/><stop offset=".54" stop-color="#2a1710"/><stop offset="1" stop-color="#150e0b"/>
+    </radialGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#3e2417"/><stop offset=".46" stop-color="#7e4424"/><stop offset="1" stop-color="#efb773"/>
+    </linearGradient>
+    <g id="tile">
+      <path fill="#d58042" d="M-10.9-110 0-117 10.9-110 0-102Z"/>
+      <path fill="#fff0b8" d="M-10.9-110-5.2-111.6 0-116 5.2-111.6 10.9-110 5.2-108.4 0-103-5.2-108.4Z"/>
+      <path fill="#60341e" d="M-4-110 0-113.5 4-110 0-106.5Z"/>
+      <path fill="#e8bd78" d="M-10.9-115.7-5-115.7-10.4-112Zm1.2 12.6 4.8-.4-5.2-3.5Z"/>
+      <path fill="#e8bd78" d="M10.9-115.7 5-115.7 10.4-112Zm-1.2 12.6-4.8-.4 5.2-3.5Z"/>
+      <path fill="#fcd68b" d="M-2-120h4v-3h-4ZM-2-100h4v3h-4Z"/>
+    </g>
+    <g id="pair"><use href="#tile"/><use href="#tile" transform="rotate(11.25)"/></g>
+    <g id="quarter"><use href="#pair"/><use href="#pair" transform="rotate(22.5)"/><use href="#pair" transform="rotate(45)"/><use href="#pair" transform="rotate(67.5)"/></g>
+  </defs>
+  <circle r="126" fill="#ebaf64" stroke="#6b3016" stroke-width="1"/>
+  <circle r="123" fill="#512916" stroke="#4c2616" stroke-width="1.5"/>
+  <g fill="none">
+    <circle r="119" stroke="#f6d393" stroke-width="2"/>
+    <circle r="116" stroke="#b5793b" stroke-width="1.4"/>
+    <circle r="103" stroke="#bc8248" stroke-width="1.4"/>
+    <circle r="101" stroke="#f8da9f" stroke-width="2"/>
+    <circle r="96" stroke="#facd82" stroke-width="1.5"/>
+  </g>
+  <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+  <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+  <circle r="93" fill="url(#rim)" stroke="#e9a65c" stroke-width="2"/>
+  <circle r="88.5" fill="url(#hole)"/>
+</svg>

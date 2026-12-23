@@ -1,0 +1,64 @@
+# Validación de Guitar Chords
+
+Versión 0.2.0. Las verificaciones automáticas se realizaron sobre la compilación estática local. La valoración con una guitarra real y las pruebas en dispositivos físicos quedan pendientes.
+
+## Cómo repetir las comprobaciones del proyecto
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run typecheck
+pnpm run build
+pnpm run preview --port 4173 --strictPort
+```
+
+El catálogo se contrasta con una transcripción independiente en `tests/music.test.mjs`. Las comprobaciones de selección y comparación están en `tests/practice.test.mjs`. `tests/tuner.test.mjs` verifica las seis referencias y los ciclos de repetición con un reloj simulado. Para revisar los archivos de audio por separado, ejecuta `shasum -a 256 -c docs/audio.sha256`.
+
+| Comprobación | Resultado local |
+| --- | --- |
+| Node.js 24.24.0 y 26.8.2 | 33 de 33 pruebas aprobadas con cada versión |
+| TypeScript y Vite | Tipos correctos y compilación estática completada |
+| Sonido distribuido | 20 muestras originales y 20 alternativas AAC con integridad comprobada |
+| Entrega estática | HTML, CSS, JavaScript, icono y 40 grabaciones. Sin material de referencia ni nombres personales |
+
+## Afinador y distribución · 0.2.0
+
+Se usaron Chromium y WebKit con perfiles táctiles de iPhone y iPad. La señal se midió antes de la salida al altavoz. En WebKit también se forzó la preferencia por AAC.
+
+- **Interacción.** Apertura en silencio, seis notas al aire, cambio de cuerda durante el bucle, activación antes y después del primer toque, detención tras el cierre, Escape y toque exterior. También se simularon la pérdida de visibilidad y la salida de la página. Al regresar se conservaron la comparación de Am y ambas posiciones de Fa, la selección activa y el interruptor de reproducción automática.
+- **Intervalos.** Los ataques programados en Web Audio al repetir la sexta y la segunda cuerda quedaron entre 2.00 y 2.03 segundos en las sesiones medidas. La latencia física del altavoz depende del dispositivo.
+- **Afinación.** Se analizaron las seis muestras al aire en ambos formatos tras aplicar la tasa de reproducción observada en WebKit. Se estimó la fundamental con una ventana de Hann entre 0.1 y 1.3 segundos del ataque, a 48 kHz. El desvío absoluto fue inferior a 0.4 cents en las doce mediciones. Una cuerda pulsada varía de altura durante su decaimiento.
+- **Fallos de red.** Se retrasó una carga al cambiar de nota y al cerrar el diálogo. También se simularon errores de descarga en ambos formatos. No hubo ataques tardíos ni reintentos indefinidos. Otro toque recuperó el sonido.
+- **Pantallas y accesibilidad.** En cada motor se revisaron 24 anchos de 320 a 1440 píxeles con texto al 100 %, 150 % y 200 %. No se observó desbordamiento horizontal. Los controles de cuerda del afinador midieron al menos 44 píxeles de ancho al tamaño estándar. Se probaron flechas, Entrar, Espacio y Escape. axe-core 4.14.1 no detectó infracciones en inicio, guía con licencia, afinador en reposo y afinador repitiendo.
+- **Orientación horizontal.** En siete tamaños de WebKit entre 568 × 320 y 1194 × 834 píxeles se comprobaron las seis cuerdas, la repetición y la detención sin desplazar el diálogo con el texto al tamaño estándar.
+- **Regresión musical.** Tras cerrar el afinador se comprobaron de nuevo las catorce posiciones, sus tablaturas, los 71 ataques y la señal de salida. Pasaron los recorridos de Chromium y WebKit con Ogg y el de WebKit con AAC.
+- **Paquete.** Se generó una compilación limpia en un directorio aislado y se verificaron sus 44 archivos. Solo contiene HTML, el icono, CSS, JavaScript y el audio. El enlace de GitHub apunta al repositorio del proyecto. El código y la licencia se mantienen por separado de las referencias de trabajo.
+
+## Recorridos de la versión inicial · 0.1.0
+
+Se usaron Chromium y WebKit automatizados con Playwright fuera de las dependencias del producto. Los perfiles móviles simulan el tamaño y la entrada táctil. La prueba de sonido midió la señal interna de Web Audio antes de la salida del dispositivo.
+
+| Recorrido | Qué se comprobó |
+| --- | --- |
+| Entrada | Am, tablatura abierta y reproducción automática apagada. Se preparan solo sus cinco muestras. No se crea un contexto de reproducción hasta una interacción. |
+| Catálogo completo | En cada posición se verificaron trastes, dedos, cejilla, omisiones, orden y archivo de cada ataque. Las 14 posiciones suman 71 ataques por recorrido. Se registró señal en las 14. |
+| Formatos | Ogg en Chromium y WebKit. En WebKit también se forzó la preferencia por AAC para recorrer la colección alternativa. Cada recorrido reutilizó sus 20 muestras. |
+| Escucha | Rasgueo, arpegio, nota aislada repetida y barrido en ambos sentidos. Se comprobó la cancelación de un arpegio y el silencio de las cuerdas omitidas. |
+| Cambio de posición | Abrir Fa no dispara una selección. Elegir una variante con reproducción automática produce un único rasgueo. Se anuló un cambio pendiente mientras cargaba una nota del Fa con cejilla. |
+| Conexión interrumpida | Ante el fallo de una descarga, la tablatura siguió operativa. La reproducción se recuperó al reintentar con la conexión restablecida. |
+| Comparación | Selección libre, sugerencia explícita, dos Fa distintos, quitar columnas, plegar y volver a mostrar. Se recorrieron las 14 posiciones con botones y flechas. |
+| Entrada táctil | Toque individual en ambos motores. En Chromium se simularon barridos rápidos y lentos en sentidos opuestos y un desplazamiento vertical sin disparar notas. |
+| Adaptación | 15 anchos de 320 a 1440 píxeles CSS, tres tamaños de texto y 14 posiciones. Se revisó el desbordamiento horizontal en 630 combinaciones por motor. |
+| Tableta | Perfiles de iPad Mini y iPad Pro 11 en WebKit. Primer toque en Escuchar, giro de pantalla, movimiento reducido y comparación de las dos posiciones de Fa. |
+| Accesibilidad | Se inspeccionaron los nombres accesibles, el foco, las flechas, Entrar, Espacio y Escape. axe-core 4.14.1 no detectó infracciones en inicio, nota aislada, guía, selector de comparación, comparación y tablatura plegada en los dos motores. |
+
+El análisis automatizado y el árbol de accesibilidad no sustituyen una sesión de uso con lector de pantalla. Tampoco permiten valorar la latencia física del altavoz, el tacto del instrumento en una pantalla real ni la facilidad de uso para una persona principiante.
+
+## Primera revisión con guitarra
+
+1. Pulsa la tercera cuerda en **Am · La menor**. Comprueba si se entiende que el 3 en el mástil es el anular y el 2 en la tablatura es el traste. Compara el La con la guitarra.
+2. Activa **Comparar** y añade **C · Do mayor**. Deja el índice y el medio en su sitio y cambia solo el anular. La tercera cuerda debe pasar de La a Sol al aire.
+3. Elige **F · Fa mayor**. Pasa de tres cuerdas a la cejilla. En la cuarta cuerda se mantiene Fa en el traste 3 y el dedo cambia de anular a meñique.
+4. Prueba las cuatro formas de escucha en un teléfono o iPad. Valora la rapidez de la primera nota, el equilibrio entre cuerdas, el ritmo del arpegio y el desplazamiento vertical.
+5. Abre **Afinador** y toca la sexta cuerda. Activa **Repetir cada 2 s** y compara el Mi grave con la sexta al aire de tu guitarra. Cambia a la quinta y después a la primera. Comprueba la diferencia entre ambos Mi. Pulsa **Detener** y recorre la comparación anterior.
+6. Comprueba la lectura con VoiceOver u otro lector de pantalla. Registra las dudas y ajustes con notas de uso, sin recopilar datos personales.

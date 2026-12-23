@@ -1,0 +1,55 @@
+# Experiencia musical
+
+Guitar Chords acompaña a quien practica con una guitarra en las manos. El selector sirve como diccionario inmediato. La caja acústica y la tablatura permiten explorar la misma posición con el oído y con la vista.
+
+## Repertorio
+
+La afinación estándar de la sexta cuerda a la primera es E2, A2, D3, G3, B3 y E4. La tabla se lee en ese orden. En la columna de trastes, `x` indica una cuerda omitida y `0` una cuerda al aire. En la de dedos, `-` indica que la mano izquierda no pisa esa cuerda. Los dedos se identifican como 1 índice, 2 medio, 3 anular y 4 meñique.
+
+| Acorde | Posición | Trastes | Dedos |
+| --- | --- | --- | --- |
+| C · Do mayor | Abierta | `x32010` | `-32-1-` |
+| D · Re mayor | Abierta | `xx0232` | `---132` |
+| Dm · Re menor | Abierta | `xx0231` | `---231` |
+| D7 · Re séptima | Abierta | `xx0212` | `---213` |
+| E · Mi mayor | Abierta | `022100` | `-231--` |
+| Em · Mi menor | Abierta | `022000` | `-23---` |
+| E7 · Mi séptima | Abierta | `020100` | `-2-1--` |
+| F · Fa mayor | Tres cuerdas | `xx321x` | `--321-` |
+| F · Fa mayor | Con cejilla | `133211` | `134211` |
+| G · Sol mayor | Abierta | `320003` | `21---3` |
+| G7 · Sol séptima | Abierta | `320001` | `32---1` |
+| A · La mayor | Abierta | `x02220` | `--123-` |
+| Am · La menor | Abierta | `x02210` | `--231-` |
+| A7 · La séptima | Abierta | `x02020` | `--1-2-` |
+
+Estas digitaciones son las que enseña la aplicación. Hay otras formas válidas de tocar cada acorde. En la cejilla de Fa, el índice abarca las seis cuerdas en el primer traste. En las cuerdas quinta, cuarta y tercera suenan las notas de los trastes superiores.
+
+## Decisiones de interacción
+
+**Elección de posición.** Explorar una familia con varias opciones deja intacta la posición confirmada. La primera visita a Fa muestra ambas posiciones sin elegir una por defecto. La única opción de Do se confirma directamente. Pulsar otra vez una posición activa conserva el silencio. Para repetir el sonido se usa el control de escucha.
+
+**Guitarra vertical.** El mástil comienza en la cejuela y conserva cuatro espacios de traste. Las cuerdas de la caja mantienen el mismo orden con mayor separación para tocar. Los indicadores de dedo, el grosor de la cuerda y el contraste de la tablatura permiten seguir una nota. La textura de cedro se concentra en la caja. El fondo marfil y las marcas en tinta oscura favorecen la lectura.
+
+**Escucha.** Un toque aislado conserva la explicación de esa cuerda hasta la siguiente acción musical. Una cuerda omitida muestra una explicación y permanece en silencio. Un barrido horizontal recorre las cuerdas en la dirección del gesto y salta las omitidas. El desplazamiento vertical y el zoom por pellizco quedan a cargo del navegador. El botón Escuchar ofrece una alternativa al gesto continuo.
+
+**Lectura y comparación.** La tablatura muestra la primera cuerda arriba. En celular se sitúa después del sonido. A partir de 740 píxeles CSS se coloca junto a la guitarra. La comparación acepta las catorce posiciones, incluidas ambas de Fa. Una sugerencia se incorpora únicamente al pulsarla. El orden sigue la selección y cada posición ocupa una sola columna. Los controles de navegación aparecen si el grupo supera el ancho disponible.
+
+**Ejemplo de aprendizaje.** En Am, el anular pisa la tercera cuerda en el traste 2. Se lee 3 en el mástil, 2 en la tablatura y se oye A · La. Para pasar a C, el índice y el medio se quedan quietos. El anular se desplaza al traste 3 de la quinta cuerda. La tercera queda al aire, se lee 0 y se oye G · Sol.
+
+## Afinador de oído
+
+El afinador ofrece las seis cuerdas al aire independientemente de la posición elegida. Al abrirlo se detiene cualquier acorde en curso y se conserva la comparación. La caja mantiene a la izquierda la sexta cuerda. Se puede tocar la zona de madera o el nombre de la nota. La iluminación acompaña cada ataque.
+
+| Cuerda | Nota | Frecuencia de referencia |
+| --- | --- | ---: |
+| 6.ª | E2 · Mi grave | 82.41 Hz |
+| 5.ª | A2 · La | 110 Hz |
+| 4.ª | D3 · Re | 146.83 Hz |
+| 3.ª | G3 · Sol | 196 Hz |
+| 2.ª | B3 · Si | 246.94 Hz |
+| 1.ª | E4 · Mi agudo | 329.63 Hz |
+
+La frecuencia que se muestra es el objetivo de afinación. La persona compara de oído la nota de referencia con su instrumento. La aplicación carece de acceso al micrófono.
+
+**Repetir cada 2 s** puede activarse antes o después del primer toque. Si se activa mientras suena la nota, el tiempo se cuenta desde el ataque. Si ya pasaron dos segundos, la nota vuelve a sonar enseguida. Tocar otra cuerda cambia la nota e inicia un nuevo intervalo. Al desactivar el control se deja decaer la última nota. **Detener**, cerrar el diálogo u ocultar la página cancelan los sonidos, las cargas pendientes de reproducción y la repetición. Al volver, el afinador espera un nuevo toque.

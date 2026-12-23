@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf7ef" />
+    <meta name="description" content="Aprende acordes de guitarra, escucha cada cuerda, compara posiciones en la tablatura y afina de oído sin micrófono." />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <title>Guitar Chords</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#instrument">Ir a la guitarra</a>
+    <header class="masthead">
+      <div class="page-width topbar">
+        <h1 lang="en">Guitar Chords</h1>
+        <button id="open-tuner" aria-haspopup="dialog" class="quiet">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3v8a4 4 0 0 0 8 0V3M12 15v5"/>
+            <circle cx="12" cy="21" r="1"/>
+          </svg>
+          Afinador
+        </button>
+        <button id="open-guide" aria-label="Guía rápida" aria-haspopup="dialog" class="quiet">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-2-2-6-3-10-2v15c4-1 8 0 10 2 2-2 6-3 10-2V4c-4-1-8 0-10 2Zm0 0v15"/>
+          </svg>
+          <span>Guía<span class="long-label"> rápida</span></span>
+        </button>
+      </div>
+    </header>
+    <noscript>Activa JavaScript para explorar los acordes y tocar las cuerdas de la guitarra.</noscript>
+
+    <main class="page-width workspace">
+      <section class="instrument" id="instrument" aria-labelledby="chord-name" tabindex="-1">
+        <h2 id="chord-name" aria-live="polite" aria-atomic="true"></h2>
+        <div class="roots" id="roots" role="group" aria-label="Elige una nota"></div>
+        <div class="neck-row">
+          <div id="neck" role="img"></div>
+          <div class="choices">
+            <div id="options" role="group"></div>
+            <label class="autoplay">
+              <input id="automatic" type="checkbox" role="switch" />
+              <span>Sonar al cambiar</span>
+            </label>
+          </div>
+        </div>
+        <div id="body" class="soundboard" role="group" aria-label="Cuerdas de la guitarra, de la sexta a la primera"></div>
+        <div id="readout" class="readout" role="status" aria-atomic="true"></div>
+        <div class="transport">
+          <button type="button" id="listen" class="primary">
+            <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.2c0-1.4 1.4-2.2 2.7-1.5L21 10.6c1.1.6 1.1 2.2 0 2.9l-13.3 8c-1.3.7-2.7-.1-2.7-1.5Z"/></svg>
+            Escuchar
+          </button>
+          <button type="button" id="arpeggio" class="outline">
+            <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><circle cx="3" cy="18" r="2.4"/><circle cx="9" cy="14" r="2.4"/><circle cx="15" cy="10" r="2.4"/><circle cx="21" cy="6" r="2.4"/></svg>
+            <span>Arpegio</span>
+          </button>
+        </div>
+        <p role="status" id="audio-status"></p>
+      </section>
+
+      <div class="study">
+        <section aria-labelledby="tab-toggle">
+          <div class="tab-heading">
+            <h2>
+              <button id="tab-toggle" aria-expanded="true" aria-controls="tab-panel">
+                Tablatura
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+              </button>
+            </h2>
+            <button class="outline compact" id="compare" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Comparar
+            </button>
+          </div>
+          <div id="tab-panel">
+            <div id="tab-navigation" hidden>
+              <button id="earlier" aria-label="Ver columnas anteriores" aria-controls="tab-scroll">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+              </button>
+              <span id="column-range"></span>
+              <button id="later" aria-label="Ver columnas siguientes" aria-controls="tab-scroll">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </button>
+            </div>
+            <div id="tab-scroll">
+              <table id="tab"></table>
+            </div>
+            <div class="legend">
+              <span><b>0</b> Al aire</span>
+              <span><i aria-hidden="true"></i> Sin número, se omite</span>
+            </div>
+            <div id="compare-actions" hidden>
+              <button class="outline compact" id="add-chord" aria-haspopup="dialog">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Añadir acorde
+              </button>
+              <div id="suggestion"></div>
+            </div>
+          </div>
+        </section>
+        <section class="lesson" id="lesson" aria-labelledby="lesson-title"></section>
+      </div>
+    </main>
+
+    <footer class="page-width footer">
+      <span>Guitarra clásica · Cuerdas de nylon</span>
+      <a class="source-link" href="https://github.com/jitdeflou-labs/guitar-chords" target="_blank" rel="noopener noreferrer">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+        GitHub<span class="sr-only"> · Repositorio de Guitar Chords (abre otra pestaña)</span>
+      </a>
+    </footer>
+
+    <dialog id="tuner" aria-labelledby="tuner-title" aria-describedby="tuner-help">
+      <div class="dialog-top">
+        <h2 id="tuner-title">Afinador de oído</h2>
+        <form method="dialog"><button class="close" aria-label="Cerrar afinador" autofocus>×</button></form>
+      </div>
+      <p id="tuner-help">Toca una cuerda aquí y luego la misma al aire en tu guitarra. Ajusta la clavija hasta que suenen igual.</p>
+      <div class="tuner-notes">
+        <div class="soundboard" id="tuner-strings" role="group" aria-label="Cuerdas al aire, de la sexta a la primera"></div>
+      </div>
+      <div id="reference" role="status" aria-atomic="true"></div>
+      <div class="tuner-controls">
+        <button type="button" class="outline" id="repeat" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 14v1a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/>
+          </svg>
+          Repetir cada 2 s
+        </button>
+        <button type="button" class="quiet" id="stop-reference" disabled>
+          <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          Detener
+        </button>
+      </div>
+      <p id="tuner-status" role="status"></p>
+      <p class="tuner-hint">Afinación estándar · La₄ = 440 Hz · Sin micrófono</p>
+    </dialog>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="dialog-top">
+        <h2 id="guide-title">Guía rápida</h2>
+        <form method="dialog"><button class="close" aria-label="Cerrar guía" autofocus>×</button></form>
+      </div>
+      <div class="guide-text">
+        <h3>Elige un acorde</h3>
+        <p>Busca su nota y elige la posición. La letra es el cifrado internacional. Por ejemplo, <strong>Am</strong> significa La menor y <strong>G7</strong>, Sol séptima.</p>
+        <h3>Coloca los dedos</h3>
+        <p>Mira la guitarra de frente. La cuerda más gruesa es la sexta y está a la izquierda. La franja clara de arriba es la cejuela. Cuenta los trastes hacia abajo.</p>
+        <ul class="guide-key">
+          <li><b class="dot">1</b> Índice</li><li><b class="dot">2</b> Medio</li>
+          <li><b class="dot">3</b> Anular</li><li><b class="dot">4</b> Meñique</li>
+        </ul>
+        <p><strong>○</strong> Toca la cuerda al aire, sin pisarla. <strong>×</strong> Evita esa cuerda. En Fa con cejilla, apoya el índice a lo ancho del primer traste.</p>
+        <h3>Escucha y toca</h3>
+        <p>Pulsa <strong>Escuchar</strong> para oír el acorde o <strong>Arpegio</strong> para seguirlo nota por nota. Toca una cuerda en la caja de madera o desliza el dedo en cualquier sentido para rasguear.</p>
+        <p>Con teclado, usa Tab para moverte y Entrar o Espacio para pulsar. En las cuerdas y las columnas de la tablatura también puedes usar las flechas.</p>
+        <h3>Lee la tablatura</h3>
+        <p>La línea superior es la primera cuerda, la más delgada. La inferior es la sexta. Los números indican el <strong>traste</strong>. En el mástil, los números indican el <strong>dedo</strong>.</p>
+        <p>Un 0 significa al aire y una línea sin número indica que se omite. Activa <strong>Comparar</strong> para añadir acordes y toca sus nombres para cambiar entre ellos.</p>
+        <h3>Afina de oído</h3>
+        <p>Abre <strong>Afinador</strong> y toca una cuerda. La sexta es Mi grave y la primera es Mi agudo. Compara el sonido con el de tu guitarra sin pisar ningún traste.</p>
+        <p>Activa <strong>Repetir cada 2 s</strong> para dejar las manos libres. Toca otra cuerda para cambiar de nota. <strong>Detener</strong> o cerrar el afinador corta el sonido.</p>
+        <p class="credit">Muestras de guitarra · CC0 1.0</p>
+        <details class="license">
+          <summary>Licencia del código · MIT</summary>
+          <pre lang="en" id="license"></pre>
+        </details>
+      </div>
+    </dialog>
+    <dialog id="chooser" aria-labelledby="chooser-title">
+      <div class="dialog-top">
+        <h2 id="chooser-title">Añadir acorde</h2>
+        <form method="dialog"><button class="close" aria-label="Cerrar selector" autofocus>×</button></form>
+      </div>
+      <div class="roots" id="add-roots" role="group" aria-label="Nota del acorde nuevo"></div>
+      <div id="add-options" role="group"></div>
+    </dialog>
+  </body>
+</html>

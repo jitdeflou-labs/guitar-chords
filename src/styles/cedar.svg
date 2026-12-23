@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="360" viewBox="0 0 920 360" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sun">
+      <stop stop-color="#ae5728"/><stop offset=".07" stop-color="#cc7939"/>
+      <stop offset=".26" stop-color="#e39f54"/><stop offset=".48" stop-color="#ecad66"/>
+      <stop offset=".53" stop-color="#e9a45c"/><stop offset=".76" stop-color="#df914a"/>
+      <stop offset=".93" stop-color="#c56e34"/><stop offset="1" stop-color="#ad5126"/>
+    </linearGradient>
+    <linearGradient id="glaze" x2=".25" y2="1">
+      <stop stop-color="#ffe2ad" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#ffde98" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#8a4017" stop-opacity=".15"/>
+    </linearGradient>
+    <filter id="fibers" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".37 .006" numOctaves="3" seed="14"/>
+      <feColorMatrix values="0 0 0 0 .36 0 0 0 0 .12 0 0 0 0 .05 1.6 0 0 0 -.63"/>
+    </filter>
+    <pattern id="seams" width="143" height="360" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#6f3410" opacity=".4" d="M0 0 2 161 4 360M10 0C12 140 10 192 13 360M31 0 27 360M45 0Q41 171 42 360M51 0 49 360M62 0C60 220 68 312 67 360M84 0 86 360M111 0Q107 175 111 360M129 0 125 360M133 0 131 360"/>
+      <path fill="none" stroke="#ffe2ae" stroke-width="2.3" opacity=".43" d="M14 0 16 360M60 0Q56 143 65 360M102 0 104 360M137 0 135 360"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sun)" d="M0 0H920V360H0Z"/>
+  <path fill="url(#seams)" opacity=".55" d="M0 0H920V360H0Z"/>
+  <path filter="url(#fibers)" opacity=".45" d="M0 0H920V360H0Z"/>
+  <path fill="url(#glaze)" d="M0 0H920V360H0Z"/>
+</svg>

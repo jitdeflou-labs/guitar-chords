@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.pnpm-store/
+.vite/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Local visual references stay outside version control and the static build.
+docs/references/
