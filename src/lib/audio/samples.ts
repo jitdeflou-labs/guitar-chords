@@ -11,6 +11,20 @@ const pitchErrorCents: Record<string, number> = {
   's1-f0': -4.8, 's1-f1': -4.8, 's1-f2': -7.9, 's1-f3': -11.8,
 }
 
+// Keep the timbre of the requested string. If two takes are equally close,
+// prefer the lower fret, as in the published instrument.
+export function recordedSample(note: PlayedString) {
+  if (Object.hasOwn(pitchErrorCents, note.sample)) return { key: note.sample, ratio: 1 }
+
+  const prefix = `s${note.number}-f`
+  const [closest] = Object.keys(pitchErrorCents)
+    .filter(key => key.startsWith(prefix))
+    .map(key => Number(key.slice(prefix.length)))
+    .sort((a, b) => Math.abs(a - note.fret) - Math.abs(b - note.fret) || a - b)
+  if (closest === undefined) throw new Error(`Missing recording for string ${note.number}`)
+  return { key: prefix + closest, ratio: 2 ** ((note.fret - closest) / 12) }
+}
+
 export function prepareSample(buffer: AudioBuffer, key: string) {
   const data = buffer.getChannelData(0)
   const rate = buffer.sampleRate
@@ -41,7 +55,15 @@ export class Samples {
     ? ['ogg', 'm4a'] : ['m4a', 'ogg']
 
   load(note: PlayedString) {
-    const key = note.sample
+    const { key, ratio } = recordedSample(note)
+    const original = this.recording(key)
+    // Apply the fret interval after tuning the take, without altering the cache.
+    return ratio === 1 ? original : original.then(sample => ({
+      ...sample, playbackRate: sample.playbackRate * ratio,
+    }))
+  }
+
+  private recording(key: string) {
     const cached = this.cache.get(key)
     if (cached) return cached
 

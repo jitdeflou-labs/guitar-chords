@@ -9,31 +9,44 @@ La afinación estándar de la sexta cuerda a la primera es E2, A2, D3, G3, B3 y 
 | Acorde | Posición | Trastes | Dedos |
 | --- | --- | --- | --- |
 | C · Do mayor | Abierta | `x32010` | `-32-1-` |
+| Cm · Do menor | Cejilla en el traste 3 | `x35543` | `-13421` |
+| C7 · Do séptima | Abierta | `x32310` | `-3241-` |
 | D · Re mayor | Abierta | `xx0232` | `---132` |
 | Dm · Re menor | Abierta | `xx0231` | `---231` |
 | D7 · Re séptima | Abierta | `xx0212` | `---213` |
 | E · Mi mayor | Abierta | `022100` | `-231--` |
 | Em · Mi menor | Abierta | `022000` | `-23---` |
 | E7 · Mi séptima | Abierta | `020100` | `-2-1--` |
-| F · Fa mayor | Tres cuerdas | `xx321x` | `--321-` |
-| F · Fa mayor | Con cejilla | `133211` | `134211` |
+| F · Fa mayor | Cejilla en el traste 1 | `133211` | `134211` |
+| Fm · Fa menor | Cejilla en el traste 1 | `133111` | `134111` |
+| F7 · Fa séptima | Cejilla en el traste 1 | `131211` | `131211` |
 | G · Sol mayor | Abierta | `320003` | `21---3` |
+| Gm · Sol menor | Cejilla en el traste 3 | `355333` | `134111` |
 | G7 · Sol séptima | Abierta | `320001` | `32---1` |
 | A · La mayor | Abierta | `x02220` | `--123-` |
 | Am · La menor | Abierta | `x02210` | `--231-` |
 | A7 · La séptima | Abierta | `x02020` | `--1-2-` |
+| B · Si mayor | Cejilla en el traste 2 | `x24442` | `-12341` |
+| Bm · Si menor | Cejilla en el traste 2 | `x24432` | `-13421` |
+| B7 · Si séptima | Cejilla en el traste 2 | `x24242` | `-13141` |
 
-Estas digitaciones son las que enseña la aplicación. Hay otras formas válidas de tocar cada acorde. En la cejilla de Fa, el índice abarca las seis cuerdas en el primer traste. En las cuerdas quinta, cuarta y tercera suenan las notas de los trastes superiores.
+Estas digitaciones son las que enseña la aplicación. Hay otras formas válidas de tocar cada acorde. En Cm, B, Bm y B7 el índice abarca de la quinta cuerda a la primera. En F, Fm, F7 y Gm abarca las seis. En cada cuerda suena el traste más alto que se pisa.
+
+La cifra 7 indica una séptima dominante. La posición abierta de C7 omite la quinta del acorde (Sol). Los nombres de las notas siguen la escritura de cada acorde. Por ejemplo, la segunda cuerda en el cuarto traste da Mi♭ en Cm y Re♯ en B.
 
 ## Decisiones de interacción
 
-**Elección de posición.** Explorar una familia con varias opciones deja intacta la posición confirmada. La primera visita a Fa muestra ambas posiciones sin elegir una por defecto. La única opción de Do se confirma directamente. Pulsar otra vez una posición activa conserva el silencio. Para repetir el sonido se usa el control de escucha.
+**Elección de posición.** Al elegir una nota aparecen sus tres acordes. La posición confirmada se conserva hasta seleccionar uno de ellos. Pulsar otra vez una posición activa conserva el silencio. Para repetir el sonido se usa el control de escucha.
 
-**Guitarra vertical.** El mástil comienza en la cejuela y conserva cuatro espacios de traste. Las cuerdas de la caja mantienen el mismo orden con mayor separación para tocar. Los indicadores de dedo, el grosor de la cuerda y el contraste de la tablatura permiten seguir una nota. La textura de cedro se concentra en la caja. El fondo marfil y las marcas en tinta oscura favorecen la lectura.
+**Guitarra vertical.** El mástil comienza en la cejuela y muestra cuatro trastes, o cinco en Cm y Gm. Las cuerdas de la caja mantienen el mismo orden con mayor separación para tocar. Su zona táctil termina en el borde de la madera, por encima de **Escuchar** y **Arpegio**. Los indicadores de dedo, el grosor de la cuerda y el contraste de la tablatura permiten seguir una nota. La textura de cedro se concentra en la caja. El fondo marfil y las marcas en tinta oscura favorecen la lectura.
 
 **Escucha.** Un toque aislado conserva la explicación de esa cuerda hasta la siguiente acción musical. Una cuerda omitida muestra una explicación y permanece en silencio. Un barrido horizontal recorre las cuerdas en la dirección del gesto y salta las omitidas. El desplazamiento vertical y el zoom por pellizco quedan a cargo del navegador. El botón Escuchar ofrece una alternativa al gesto continuo.
 
-**Lectura y comparación.** La tablatura muestra la primera cuerda arriba. En celular se sitúa después del sonido. A partir de 740 píxeles CSS se coloca junto a la guitarra. La comparación acepta las catorce posiciones, incluidas ambas de Fa. Una sugerencia se incorpora únicamente al pulsarla. El orden sigue la selección y cada posición ocupa una sola columna. Los controles de navegación aparecen si el grupo supera el ancho disponible.
+**Lectura y comparación.** La tablatura muestra la primera cuerda arriba. En celular se sitúa después del sonido. A partir de 740 píxeles CSS se coloca junto a la guitarra. La comparación acepta las 21 posiciones. Una sugerencia se incorpora únicamente al pulsarla. El orden sigue la selección y cada posición ocupa una sola columna. Los controles de navegación aparecen si el grupo supera el ancho disponible.
+
+**Práctica en bucle.** En **Comparar**, pulsa **Practicar** para recorrer las columnas de izquierda a derecha. Cada una dura cuatro pulsos. El primer pulso marca el rasgueo y el cambio de posición en el mástil y la tablatura. La pantalla anticipa el acorde siguiente. Después de la última columna vuelve a la primera. Con una sola columna se repite el mismo acorde.
+
+La velocidad inicial es de 72 BPM y puede cambiarse durante la práctica entre 40 y 180 BPM. **Clic** alterna el sonido del metrónomo. La cuenta visual sigue activa. **Detener** conserva la selección para el siguiente recorrido.
 
 **Ejemplo de aprendizaje.** En Am, el anular pisa la tercera cuerda en el traste 2. Se lee 3 en el mástil, 2 en la tablatura y se oye A · La. Para pasar a C, el índice y el medio se quedan quietos. El anular se desplaza al traste 3 de la quinta cuerda. La tercera queda al aire, se lee 0 y se oye G · Sol.
 

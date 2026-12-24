@@ -1,4 +1,4 @@
-import type { Finger, Position } from '../../data/chords/catalog.ts'
+import type { Finger, Position, PositionId } from '../../data/chords/catalog.ts'
 
 export const strings = [6, 5, 4, 3, 2, 1] as const
 export type StringNumber = (typeof strings)[number]
@@ -7,14 +7,26 @@ const pitchNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A'
 export const solfege = {
   C: 'Do', 'C♯': 'Do♯', D: 'Re', 'D♯': 'Re♯', E: 'Mi', F: 'Fa',
   'F♯': 'Fa♯', G: 'Sol', 'G♯': 'Sol♯', A: 'La', 'A♯': 'La♯', B: 'Si',
+  'E♭': 'Mi♭', 'A♭': 'La♭', 'B♭': 'Si♭',
 }
 export const fingers = { 1: 'Índice', 2: 'Medio', 3: 'Anular', 4: 'Meñique' } as const
+
+// Minor thirds and dominant sevenths follow the spelling of their roots.
+// This changes the displayed note only, never the sample or its pitch.
+type Pitch = keyof typeof solfege
+const flatSpellings: Partial<Record<PositionId, Partial<Record<Pitch, Pitch>>>> = {
+  Cm: { 'D♯': 'E♭' },
+  C7: { 'A♯': 'B♭' },
+  Fm: { 'G♯': 'A♭' },
+  F7: { 'D♯': 'E♭' },
+  Gm: { 'A♯': 'B♭' },
+}
 
 export type PlayedString = {
   number: StringNumber
   fret: number
   finger: Finger | null
-  pitch: (typeof pitchNames)[number]
+  pitch: Pitch
   octave: number
   sample: string
 }
@@ -37,7 +49,10 @@ export function openFrequency(number: StringNumber) {
 export function stringAt(chord: Position, number: StringNumber): GuitarString {
   const stop = chord.shape[6 - number]!
   if (stop === null) return { number, fret: null, finger: null }
-  return stop === 0 ? openString(number) : playedString(number, stop[0], stop[1])
+  if (stop === 0) return openString(number)
+  const note = playedString(number, stop[0], stop[1])
+  note.pitch = flatSpellings[chord.id]?.[note.pitch] ?? note.pitch
+  return note
 }
 
 export function fingering(chord: Position) {

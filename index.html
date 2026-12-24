@@ -8,6 +8,20 @@
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <title>Guitar Chords</title>
     <script type="module" src="/src/main.ts"></script>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:url" content="https://guitar-chords-m7p4.hopefulpage32.chatgpt.site/" />
+    <meta property="og:title" content="Guitar Chords" />
+    <meta property="og:description" content="Aprende acordes de guitarra, escucha cada cuerda y afina de oído." />
+    <meta property="og:image" content="https://guitar-chords-m7p4.hopefulpage32.chatgpt.site/assets/guitar-chords-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="750" />
+    <meta property="og:image:alt" content="La menor en la guitarra interactiva, con su digitación y tablatura." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Guitar Chords" />
+    <meta name="twitter:description" content="Aprende acordes de guitarra, escucha cada cuerda y afina de oído." />
+    <meta name="twitter:image" content="https://guitar-chords-m7p4.hopefulpage32.chatgpt.site/assets/guitar-chords-preview.jpg" />
   </head>
   <body>
     <a class="skip-link" href="#instrument">Ir a la guitarra</a>
@@ -75,6 +89,34 @@
             </button>
           </div>
           <div id="tab-panel">
+            <section id="practice" hidden aria-label="Práctica en bucle">
+              <div class="practice-row">
+                <button id="play-loop" class="primary" type="button" aria-describedby="practice-info">
+                  <svg class="icon filled" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4.2c0-1.4 1.4-2.2 2.7-1.5L21 10.6c1.1.6 1.1 2.2 0 2.9l-13.3 8c-1.3.7-2.7-.1-2.7-1.5Z"/></svg>
+                  <span>Practicar</span>
+                </button>
+                <div id="beats" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b></div>
+                <button id="click-toggle" class="outline" type="button" aria-pressed="true" aria-label="Clic del metrónomo" title="Clic del metrónomo">
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M2 10h4l5-4v12l-5-4H2z"/>
+                    <path class="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+                    <path class="muted" d="m15 9 6 6m0-6-6 6"/>
+                  </svg>
+                  Clic
+                </button>
+              </div>
+              <div class="tempo-row">
+                <label for="tempo"><b id="speed">72</b> BPM</label>
+                <button type="button" id="slower" class="quiet" aria-label="Bajar un pulso por minuto">−</button>
+                <input id="tempo" type="range" min="40" max="180" value="72" step="1" aria-label="Velocidad del metrónomo" />
+                <button type="button" id="faster" class="quiet" aria-label="Subir un pulso por minuto">+</button>
+              </div>
+              <div id="practice-info">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/></svg>
+                <span id="bar-status">Un compás por acorde · 4/4</span>
+              </div>
+              <p id="click-warning" role="status" hidden>El clic no cargó. Sigue los cuatro pulsos en pantalla.</p>
+            </section>
             <div id="tab-navigation" hidden>
               <button id="earlier" aria-label="Ver columnas anteriores" aria-controls="tab-scroll">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
@@ -152,13 +194,16 @@
           <li><b class="dot">1</b> Índice</li><li><b class="dot">2</b> Medio</li>
           <li><b class="dot">3</b> Anular</li><li><b class="dot">4</b> Meñique</li>
         </ul>
-        <p><strong>○</strong> Toca la cuerda al aire, sin pisarla. <strong>×</strong> Evita esa cuerda. En Fa con cejilla, apoya el índice a lo ancho del primer traste.</p>
+        <p><strong>○</strong> Toca la cuerda al aire, sin pisarla. <strong>×</strong> Evita esa cuerda. La barra amarilla es la cejilla. Apoya el índice sobre las cuerdas que cubre la barra. Si hay una × en la sexta, empieza en la quinta.</p>
         <h3>Escucha y toca</h3>
         <p>Pulsa <strong>Escuchar</strong> para oír el acorde o <strong>Arpegio</strong> para seguirlo nota por nota. Toca una cuerda en la caja de madera o desliza el dedo en cualquier sentido para rasguear.</p>
         <p>Con teclado, usa Tab para moverte y Entrar o Espacio para pulsar. En las cuerdas y las columnas de la tablatura también puedes usar las flechas.</p>
         <h3>Lee la tablatura</h3>
         <p>La línea superior es la primera cuerda, la más delgada. La inferior es la sexta. Los números indican el <strong>traste</strong>. En el mástil, los números indican el <strong>dedo</strong>.</p>
         <p>Un 0 significa al aire y una línea sin número indica que se omite. Activa <strong>Comparar</strong> para añadir acordes y toca sus nombres para cambiar entre ellos.</p>
+        <h3>Practica en bucle</h3>
+        <p>Activa <strong>Comparar</strong> y añade los acordes en el orden en que quieras tocarlos. Pulsa <strong>Practicar</strong> para empezar desde la primera columna. Cada acorde dura cuatro pulsos. Rasguea en el 1 y prepara el cambio en el 4. Después del último acorde vuelves al primero.</p>
+        <p>Ajusta la velocidad en pulsos por minuto (BPM) con la barra o con − y +. Pulsa <strong>Clic</strong> para silenciar el metrónomo y seguir el pulso con los números. <strong>Detener</strong> termina la práctica y conserva la lista.</p>
         <h3>Afina de oído</h3>
         <p>Abre <strong>Afinador</strong> y toca una cuerda. La sexta es Mi grave y la primera es Mi agudo. Compara el sonido con el de tu guitarra sin pisar ningún traste.</p>
         <p>Activa <strong>Repetir cada 2 s</strong> para dejar las manos libres. Toca otra cuerda para cambiar de nota. <strong>Detener</strong> o cerrar el afinador corta el sonido.</p>

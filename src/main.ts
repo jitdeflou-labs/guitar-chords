@@ -2,18 +2,20 @@ import './styles/base.css'
 import './styles/guitar.css'
 import './styles/study.css'
 import './styles/tuner.css'
+import './styles/practice.css'
 import license from '../LICENSE?raw'
 import { family, position, roots, type PositionId, type Root } from './data/chords/catalog.ts'
 import { Practice } from './lib/practice.ts'
 import { Player } from './lib/audio/player.ts'
-import { stringAt, type GuitarString } from './lib/music/strings.ts'
+import { sounding, stringAt, type GuitarString } from './lib/music/strings.ts'
 import { sequence, type PerformanceMode, type Stroke } from './lib/music/performance.ts'
 import { element } from './components/ui.ts'
 import { rootPicker, positionPicker } from './components/selector.ts'
 import { clearPulses, drawGuitar, markString, pulse, showNote } from './components/guitar.ts'
 import { bindStrings } from './components/gestures.ts'
 import { drawLesson } from './components/lesson.ts'
-import { bindTab, drawTab, revealColumn } from './components/tab.ts'
+import { bindPractice } from './components/practice.ts'
+import { bindTab, drawTab, highlightColumn, revealColumn } from './components/tab.ts'
 import { bindTuner } from './components/tuner.ts'
 
 const state = new Practice()
@@ -110,7 +112,12 @@ function drawSelection() {
   showPositions(state.root, [state.active])
 }
 
+function stopPractice() {
+  if (player.loop) player.stop()
+}
+
 function changeSelection(change: () => void) {
+  stopPractice()
   const previous = state.active
   const size = state.columns.length
   change()
@@ -132,9 +139,20 @@ function select(id: PositionId) {
   changeSelection(() => state.select(id))
 }
 
+// Follow the comparison without triggering the automatic strum a second time.
+bindPractice(player, state, id => {
+  state.select(id)
+  drawSelection()
+  drawInstrument()
+  highlightColumn(id)
+  for (const note of sounding(current())) pulse(note.number)
+}, () => drawTab(state))
+
+element('#body').addEventListener('pointerdown', stopPractice, true)
 bindTab(select, id => changeSelection(() => state.remove(id)))
 
 tabToggle.addEventListener('click', () => {
+  stopPractice()
   state.tabVisible = !state.tabVisible
   tabToggle.setAttribute('aria-expanded', String(state.tabVisible))
   tabPanel.hidden = !state.tabVisible
@@ -142,6 +160,7 @@ tabToggle.addEventListener('click', () => {
 })
 
 element('#compare').addEventListener('click', () => {
+  stopPractice()
   state.toggleComparison()
   if (!state.tabVisible) tabToggle.click()
   drawTab(state)
@@ -161,6 +180,7 @@ function showFamilyToAdd(root: Root) {
 }
 
 element('#add-chord').addEventListener('click', () => {
+  stopPractice()
   const available = roots.find(root => family(root).some(item => !state.columns.includes(item.id)))
   if (!available) return
   showFamilyToAdd(available)
@@ -168,6 +188,7 @@ element('#add-chord').addEventListener('click', () => {
 })
 
 element('#open-guide').addEventListener('click', () => {
+  stopPractice()
   guide.showModal()
   guide.scrollTop = 0
 })

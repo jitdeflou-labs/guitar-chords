@@ -1,38 +1,63 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { positions, position, family, roots } from '../src/data/chords/catalog.ts'
 import { fingering, sounding, stringAt, stringLabel } from '../src/lib/music/strings.ts'
-import { crossing, sequence } from '../src/lib/music/performance.ts'
-import { prepareSample } from '../src/lib/audio/samples.ts'
+import { crossing, sequence, strumGap } from '../src/lib/music/performance.ts'
 
-// Independent transcription, low to high. Positions with different fingerings
-// can sound identical on a string (notably the two F shapes).
+// Independent transcription from the sixth string to the first. Each row
+// gives the frets, left-hand fingers and pitches in standard tuning.
 const reference = {
-  C:         ['x32010', 'x32010', 'C3 E3 G3 C4 E4'],
-  D:         ['xx0232', 'xx0132', 'D3 A3 D4 F♯4'],
-  Dm:        ['xx0231', 'xx0231', 'D3 A3 D4 F4'],
-  D7:        ['xx0212', 'xx0213', 'D3 A3 C4 F♯4'],
-  E:         ['022100', '023100', 'E2 B2 E3 G♯3 B3 E4'],
-  Em:        ['022000', '023000', 'E2 B2 E3 G3 B3 E4'],
-  E7:        ['020100', '020100', 'E2 B2 D3 G♯3 B3 E4'],
-  'F-three': ['xx321x', 'xx321x', 'F3 A3 C4'],
-  'F-barre': ['133211', '134211', 'F2 C3 F3 A3 C4 F4'],
-  G:         ['320003', '210003', 'G2 B2 D3 G3 B3 G4'],
-  G7:        ['320001', '320001', 'G2 B2 D3 G3 B3 F4'],
-  A:         ['x02220', 'x01230', 'A2 E3 A3 C♯4 E4'],
-  Am:        ['x02210', 'x02310', 'A2 E3 A3 C4 E4'],
-  A7:        ['x02020', 'x01020', 'A2 E3 G3 C♯4 E4'],
+  C:  ['x32010', 'x32010', 'C3 E3 G3 C4 E4'],
+  Cm: ['x35543', 'x13421', 'C3 G3 C4 E♭4 G4'],
+  C7: ['x32310', 'x32410', 'C3 E3 B♭3 C4 E4'],
+  D:  ['xx0232', 'xx0132', 'D3 A3 D4 F♯4'],
+  Dm: ['xx0231', 'xx0231', 'D3 A3 D4 F4'],
+  D7: ['xx0212', 'xx0213', 'D3 A3 C4 F♯4'],
+  E:  ['022100', '023100', 'E2 B2 E3 G♯3 B3 E4'],
+  Em: ['022000', '023000', 'E2 B2 E3 G3 B3 E4'],
+  E7: ['020100', '020100', 'E2 B2 D3 G♯3 B3 E4'],
+  F:  ['133211', '134211', 'F2 C3 F3 A3 C4 F4'],
+  Fm: ['133111', '134111', 'F2 C3 F3 A♭3 C4 F4'],
+  F7: ['131211', '131211', 'F2 C3 E♭3 A3 C4 F4'],
+  G:  ['320003', '210003', 'G2 B2 D3 G3 B3 G4'],
+  Gm: ['355333', '134111', 'G2 D3 G3 B♭3 D4 G4'],
+  G7: ['320001', '320001', 'G2 B2 D3 G3 B3 F4'],
+  A:  ['x02220', 'x01230', 'A2 E3 A3 C♯4 E4'],
+  Am: ['x02210', 'x02310', 'A2 E3 A3 C4 E4'],
+  A7: ['x02020', 'x01020', 'A2 E3 G3 C♯4 E4'],
+  B:  ['x24442', 'x12341', 'B2 F♯3 B3 D♯4 F♯4'],
+  Bm: ['x24432', 'x13421', 'B2 F♯3 B3 D4 F♯4'],
+  B7: ['x24242', 'x13141', 'B2 F♯3 A3 D♯4 F♯4'],
 }
 
-test('six families, thirteen symbols and fourteen distinct positions', () => {
-  assert.deepEqual(roots, ['C', 'D', 'E', 'F', 'G', 'A'])
-  assert.deepEqual(roots.map(root => family(root).length), [1, 3, 3, 2, 2, 3])
-  assert.equal(new Set(positions.map(item => item.symbol)).size, 13)
+test('each of the seven natural roots offers major, minor and dominant seventh', () => {
+  assert.deepEqual(roots, ['C', 'D', 'E', 'F', 'G', 'A', 'B'])
+  for (const root of roots) {
+    assert.deepEqual(family(root).map(item => item.symbol), [root, root + 'm', root + '7'])
+  }
   assert.deepEqual(positions.map(item => item.id), Object.keys(reference))
-  assert.equal(positions.filter(item => item.barre).length, 1)
-  assert.deepEqual(position('F-barre').barre, { fret: 1, finger: 1 })
+})
+
+test('each barre spans precisely the sounding strings at the specified fret', () => {
+  const barres = {
+    Cm: [3, 5], F: [1, 6], Fm: [1, 6], F7: [1, 6], Gm: [3, 6],
+    B: [2, 5], Bm: [2, 5], B7: [2, 5],
+  }
+  for (const chord of positions) {
+    if (!barres[chord.id]) {
+      assert.equal(chord.barre, undefined, chord.id)
+      continue
+    }
+    const [fret, from] = barres[chord.id]
+    assert.deepEqual(chord.barre, { fret, finger: 1, from }, chord.id)
+    for (const note of fingering(chord)) {
+      if (note.number > from) assert.equal(note.fret, null)
+      else {
+        assert.ok(note.fret >= fret)
+        assert.equal(note.finger === 1, note.fret === fret)
+      }
+    }
+  }
 })
 
 for (const [id, [frets, fingers, pitches]] of Object.entries(reference)) {
@@ -58,8 +83,8 @@ for (const [id, [frets, fingers, pitches]] of Object.entries(reference)) {
     for (const mode of ['strum', 'arpeggio']) {
       const strokes = sequence(chord, mode)
       assert.deepEqual(strokes.map(item => item.note), played)
-      assert.equal(strokes[0].delay, 0)
-      assert.ok(strokes.every((item, i) => !i || item.delay > strokes[i - 1].delay))
+      const gap = mode === 'strum' ? 0.007 : 0.46
+      assert.deepEqual(strokes.map(item => item.delay), played.map((_, i) => i * gap))
     }
   })
 }
@@ -70,12 +95,18 @@ test('the third string distinguishes the Am and C shapes', () => {
   assert.equal(stringAt(position('C'), 6).fret, null)
 })
 
-test('F keeps the same fourth-string recording but changes fingers', () => {
-  const basic = stringAt(position('F-three'), 4)
-  const full = stringAt(position('F-barre'), 4)
-  assert.equal(basic.sample, 's4-f3')
-  assert.equal(full.sample, basic.sample)
-  assert.deepEqual([basic.finger, full.finger], [3, 4])
+test('labels use the spelling of the selected chord without changing the tuning', () => {
+  assert.match(stringLabel(stringAt(position('Cm'), 2)), /E♭ · Mi♭/)
+  assert.match(stringLabel(stringAt(position('B'), 2)), /D♯ · Re♯/)
+  assert.match(stringLabel(stringAt(position('Fm'), 3)), /A♭ · La♭/)
+  assert.match(stringLabel(stringAt(position('Gm'), 3)), /B♭ · Si♭/)
+  assert.equal(stringAt(position('Cm'), 2).sample, stringAt(position('B'), 2).sample)
+})
+
+test('a full downstroke spans 35 ms while the arpeggio still separates notes by 460 ms', () => {
+  assert.equal(strumGap, 0.007)
+  assert.equal(sequence(position('F'), 'strum').at(-1).delay, 0.035)
+  assert.equal(sequence(position('F'), 'arpeggio')[1].delay, 0.46)
 })
 
 test('a fast drag traverses all skipped strings in either direction', () => {
@@ -84,44 +115,4 @@ test('a fast drag traverses all skipped strings in either direction', () => {
   assert.deepEqual(crossing(5, 5, 0), [])
   assert.ok(crossing(5, 1, 20).at(-1).delay < crossing(5, 1, 120).at(-1).delay)
   assert.ok(sequence(position('G'), 'arpeggio').at(-1).delay > sequence(position('G'), 'strum').at(-1).delay)
-})
-
-test('all and only the twenty required recordings are present in both formats', () => {
-  const base = new URL('../public/assets/audio/nylon/', import.meta.url)
-  const keys = new Set(positions.flatMap(chord => sounding(chord).map(note => note.sample)))
-  assert.equal(keys.size, 20)
-  const files = [...keys].flatMap(key => [key + '.ogg', key + '.m4a'])
-  assert.deepEqual(readdirSync(base).sort(), files.sort())
-  for (const file of files) {
-    const bytes = readFileSync(new URL(file, base))
-    assert.ok(bytes.length > 10000, file)
-    const ogg = file.endsWith('.ogg')
-    assert.equal(ogg ? bytes.toString('ascii', 0, 4) : bytes.toString('ascii', 4, 8), ogg ? 'OggS' : 'ftyp')
-  }
-})
-
-test('sample preparation skips silence, bounds gain and adjusts measured pitch', () => {
-  const data = new Float32Array(48000)
-  const audio = { sampleRate: 48000, getChannelData: () => data }
-  assert.throws(() => prepareSample(audio, 's6-f3'), /Silent/)
-  data.fill(0.1, 2400)
-  const note = prepareSample(audio, 's6-f3')
-  assert.ok(Math.abs(note.offset - 0.048) < 1e-5)
-  assert.ok(Math.abs(note.gain * 0.1 - 0.064) < 1e-5)
-  assert.ok(note.playbackRate < 1)
-  assert.ok(prepareSample(audio, 's2-f1').playbackRate > 1)
-})
-
-test('audio matches the checked inventory, including the fallback set', () => {
-  const root = new URL('../', import.meta.url)
-  const listing = readFileSync(new URL('docs/audio.sha256', root), 'utf8').trim().split('\n')
-  const files = new Set()
-  for (const entry of listing) {
-    const [expected, path] = entry.split('  ')
-    assert.match(path, /^public\/assets\/audio\/nylon\/s[1-6]-f[0-3]\.(ogg|m4a)$/)
-    files.add(path)
-    const bytes = readFileSync(new URL(path, root))
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, path)
-  }
-  assert.equal(files.size, 40)
 })

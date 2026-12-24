@@ -1,6 +1,6 @@
 # Validación de Guitar Chords
 
-Versión 0.2.0. Las verificaciones automáticas se realizaron sobre la compilación estática local. La valoración con una guitarra real y las pruebas en dispositivos físicos quedan pendientes.
+Esta guía separa las comprobaciones que se deben repetir con cada cambio de los resultados históricos de las versiones 0.2.0 y 0.1.0.
 
 ## Cómo repetir las comprobaciones del proyecto
 
@@ -12,7 +12,18 @@ pnpm run build
 pnpm run preview --port 4173 --strictPort
 ```
 
-El catálogo se contrasta con una transcripción independiente en `tests/music.test.mjs`. Las comprobaciones de selección y comparación están en `tests/practice.test.mjs`. `tests/tuner.test.mjs` verifica las seis referencias y los ciclos de repetición con un reloj simulado. Para revisar los archivos de audio por separado, ejecuta `shasum -a 256 -c docs/audio.sha256`.
+El catálogo se contrasta con una transcripción independiente en `tests/music.test.mjs`. Las comprobaciones de selección y comparación están en `tests/practice.test.mjs`. El archivo `tests/practice-loop.test.mjs` simula el reloj y la salida de audio para comprobar el pulso, el rasgueo, la repetición y la cancelación. En `tests/samples.test.mjs` se revisan la afinación, la caché y las grabaciones de ambas codificaciones. `tests/tuner.test.mjs` verifica las seis referencias y los ciclos de repetición con un reloj simulado. Para revisar los archivos de audio por separado, ejecuta `shasum -a 256 -c docs/audio.sha256`.
+
+## Comprobaciones de la versión actual
+
+- **Catálogo.** Recorre las siete notas en el selector principal y en **Añadir acorde**. Contrasta las tres opciones de cada nota con la [tabla de posiciones](experience.md). En Cm comprueba la cejilla de cinco cuerdas en el tercer traste, las marcas en el quinto y el Mi♭ de la segunda cuerda. En B, la misma altura de la segunda cuerda debe figurar como Re♯.
+- **Práctica.** Añade varias posiciones a **Comparar**. Al pulsar **Practicar**, comprueba que el recorrido comience en la primera columna, que haya un rasgueo cada cuatro pulsos y que el último compás vuelva al primero. Repite con una sola columna y con **Sonar al cambiar** activado. Debe haber un solo rasgueo por compás.
+- **Controles.** Prueba 40, 72 y 180 BPM, incluido un cambio en plena reproducción. Silencia y vuelve a activar el clic. Verifica que la cuenta visual coincida con los cambios de acorde. Comprueba que **Detener** conserve las columnas y que ocultar la página interrumpa el audio.
+- **Carga.** Simula una descarga lenta y detén la práctica antes de que termine. Comprueba que la guitarra permanezca en silencio. Bloquea únicamente `assets/audio/click.wav` y verifica que la guitarra y la cuenta visual sigan funcionando.
+- **iPad en horizontal.** En Safari, comprueba que los números de las seis cuerdas queden dentro de la madera y que tanto **Escuchar** como **Arpegio** reciban pulsaciones en el centro y cerca de los extremos.
+- **Vista previa de enlaces.** Comprueba que el HTML inicial contenga el título, la descripción y las URL absolutas de la página y de la imagen. Verifica que el JPEG de 1200 × 750 se abra sin sesión. Revisa la tarjeta al pegar el enlace en una app de mensajería compatible.
+
+## Resultados históricos · 0.2.0
 
 | Comprobación | Resultado local |
 | --- | --- |
@@ -21,7 +32,7 @@ El catálogo se contrasta con una transcripción independiente en `tests/music.t
 | Sonido distribuido | 20 muestras originales y 20 alternativas AAC con integridad comprobada |
 | Entrega estática | HTML, CSS, JavaScript, icono y 40 grabaciones. Sin material de referencia ni nombres personales |
 
-## Afinador y distribución · 0.2.0
+### Afinador y distribución
 
 Se usaron Chromium y WebKit con perfiles táctiles de iPhone y iPad. La señal se midió antes de la salida al altavoz. En WebKit también se forzó la preferencia por AAC.
 
@@ -58,7 +69,7 @@ El análisis automatizado y el árbol de accesibilidad no sustituyen una sesión
 
 1. Pulsa la tercera cuerda en **Am · La menor**. Comprueba si se entiende que el 3 en el mástil es el anular y el 2 en la tablatura es el traste. Compara el La con la guitarra.
 2. Activa **Comparar** y añade **C · Do mayor**. Deja el índice y el medio en su sitio y cambia solo el anular. La tercera cuerda debe pasar de La a Sol al aire.
-3. Elige **F · Fa mayor**. Pasa de tres cuerdas a la cejilla. En la cuarta cuerda se mantiene Fa en el traste 3 y el dedo cambia de anular a meñique.
+3. Elige **F · Fa mayor**. Mantén la cejilla y levanta el dedo medio para pasar a **Fm · Fa menor**. Comprueba el cambio de La a La♭ en la tercera cuerda.
 4. Prueba las cuatro formas de escucha en un teléfono o iPad. Valora la rapidez de la primera nota, el equilibrio entre cuerdas, el ritmo del arpegio y el desplazamiento vertical.
 5. Abre **Afinador** y toca la sexta cuerda. Activa **Repetir cada 2 s** y compara el Mi grave con la sexta al aire de tu guitarra. Cambia a la quinta y después a la primera. Comprueba la diferencia entre ambos Mi. Pulsa **Detener** y recorre la comparación anterior.
 6. Comprueba la lectura con VoiceOver u otro lector de pantalla. Registra las dudas y ajustes con notas de uso, sin recopilar datos personales.

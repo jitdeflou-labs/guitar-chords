@@ -19,12 +19,11 @@ function positionLesson(chord: Position) {
     const note = notes.find(item => item.finger === finger)
     if (!note) continue
     const tip = finger === chord.barre?.finger
-      ? 'Cejilla completa · Traste 1'
+      ? `Cejilla de ${chord.barre.from}.ª a 1.ª · Traste ${chord.barre.fret}`
       : `${note.number}.ª cuerda · Traste ${note.fret}`
     instructions.push(row(finger, fingers[finger], tip))
   }
   const advice = notes.length === 6 ? 'Rasguea las seis cuerdas, de la más gruesa a la más delgada.'
-    : notes.length === 3 ? 'Toca solo la cuarta, la tercera y la segunda cuerda.'
     : notes.length === 4 ? 'Empieza en la cuarta cuerda. Deja la quinta y la sexta en silencio.'
     : 'Empieza en la quinta cuerda. Deja la sexta en silencio.'
   return `<h3 id="lesson-title">Cómo tocar <b>${chord.symbol}</b></h3>
@@ -47,7 +46,7 @@ export function drawLesson(chord: Position, note?: GuitarString) {
   }
   const finger = note.finger
   const fingerTip = finger === chord.barre?.finger
-    ? 'Usa el índice como cejilla.'
+    ? `Cejilla de la ${chord.barre.from}.ª a la 1.ª cuerda con el índice.`
     : finger ? `Usa el ${fingers[finger].toLowerCase()}.` : 'Toca sin pisar la cuerda.'
   const fretTip = note.fret ? `Pisa el traste ${note.fret}.` : 'El cero indica que suena al aire.'
   lesson.innerHTML = `${title}

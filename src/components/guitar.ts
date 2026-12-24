@@ -20,11 +20,16 @@ const targets = strings.map(number => {
 export function drawGuitar(chord: Position) {
   const notes = fingering(chord)
   const barre = chord.barre
-  const barreLabel = barre ? `Cejilla con el índice en el traste ${barre.fret}. ` : ''
+  const barreLabel = barre
+    ? `Cejilla con el índice en el traste ${barre.fret}, de la ${barre.from}.ª a la 1.ª cuerda. ` : ''
+  const fretCount = Math.max(4, ...notes.map(note => note.fret ?? 0))
+  const frets = Array.from({ length: fretCount }, (_, i) => i + 1)
+  neck.classList.toggle('five-frets', fretCount === 5)
+  neck.classList.toggle('partial-barre', barre?.from === 5)
   neck.setAttribute('aria-label', `${chordLabel(chord)}. ${barreLabel}${notes.map(stringLabel).join('. ')}.`)
   neck.innerHTML = `
     <div class="frets" aria-hidden="true">
-      ${[1, 2, 3, 4].map(n => `<span class="fret"><b>${n}</b></span>`).join('')}
+      ${frets.map(n => `<span class="fret"><b>${n}</b></span>`).join('')}
     </div>
     <div class="neck-strings" aria-hidden="true">
       ${notes.map((note, index) => {
