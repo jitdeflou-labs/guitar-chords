@@ -74,5 +74,6 @@ Cada fila representa un evento confirmado. Usar la última actualización del es
 | 2026-12-24 00:25 | 2 | — | `e2e5f408aa5d` | Publicada | Vista previa de enlaces y ajuste del área táctil de las cuerdas |
 | 2026-12-24 22:23 | 3 | — | `86aed958fc06` | Publicada | Catálogo de 21 acordes, práctica en bucle y metrónomo |
 | 2026-12-24 22:25 | 4 | — | `912baeaef414` | Publicada | Escritura de las terceras menores y séptimas con bemoles según el acorde |
+| 2026-12-25 02:13 | 5 | `912b93999791` | `26dc67eac13c` | Publicada | Primera sincronización desde GitHub, ajustes de práctica y guía corregida de D, Dm y D7 |
 
 Añadir una fila por publicación, reversión o equivalencia verificada. En una equivalencia, conservar el número de versión existente y usar la fecha de la comprobación. Para el SHA de GitHub usar siempre la revisión compilada, nunca el commit posterior que actualiza esta tabla. Conservar las filas anteriores.
