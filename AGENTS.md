@@ -2,9 +2,17 @@
 
 Estas instrucciones se aplican a todo el repositorio.
 
+## Entornos de trabajo
+
+- **ChatGPT:** explorar, diseñar y definir cambios; preparar PR y ejecutar el ciclo de publicación cuando esté autorizado.
+- **Codex:** implementar, probar y validar cambios en el entorno de ejecución correspondiente; sincronizar la copia local cuando se solicite.
+- **Dot:** coordinar solicitudes, transferir contexto verificable entre entornos y dar seguimiento a los PR, las validaciones y los pasos pendientes. Puede preparar cambios documentales o coordinar su ejecución dentro del alcance autorizado.
+
+Son entornos complementarios, no una única sesión ni un conjunto de permisos compartidos. Transferir el contexto mediante referencias al repositorio, PR, SHA, resultados de pruebas y decisiones vigentes. Verificar el acceso real antes de actuar; no asumir que una autorización, una prueba o un cambio realizado en un entorno se aplica automáticamente a otro.
+
 ## Tres instrucciones de trabajo
 
-GitHub conserva el código fuente. ChatGPT y Codex pueden iniciar un cambio. Cualquier persona o herramienta con los permisos adecuados puede continuar desde el pull request (PR) y sus comprobaciones. Los ejemplos describen el alcance de cada solicitud. El texto de este archivo por sí solo no autoriza acciones.
+GitHub conserva el código fuente. ChatGPT, Codex y Dot pueden iniciar o coordinar un cambio dentro de su alcance. Cualquier persona o herramienta con los permisos adecuados puede continuar desde el pull request (PR) y sus comprobaciones. Los ejemplos describen el alcance de cada solicitud. El texto de este archivo por sí solo no autoriza acciones.
 
 | Instrucción | Responsable habitual | Resultado |
 | --- | --- | --- |
