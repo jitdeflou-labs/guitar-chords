@@ -4,7 +4,7 @@ GitHub conserva el código fuente de Guitar Chords. ChatGPT Sites sirve la compi
 
 ## Flujo de colaboración
 
-ChatGPT y Codex comparten el trabajo mediante el pull request (PR) de GitHub. Cualquier persona o herramienta con los permisos adecuados puede continuar desde su enlace. Al retomar la tarea, consultar el diff, los resultados y el SHA actual del PR.
+ChatGPT, Codex y Dot comparten el trabajo mediante el pull request (PR) de GitHub dentro de sus respectivos permisos. Al retomar la tarea, consultar el diff, los resultados y el SHA actual del PR.
 
 ### Desarrollo
 
@@ -12,16 +12,22 @@ ChatGPT y Codex comparten el trabajo mediante el pull request (PR) de GitHub. Cu
 
 Partir de `main` actualizado, crear una rama para el cambio y seguir las [reglas de validación](../AGENTS.md#cambios-y-revisión). Abrir el PR hacia `main` con el alcance, cómo probarlo, los resultados y los riesgos pendientes. Entregar el enlace y el SHA probado. Dejar el PR abierto.
 
-**¿Cuándo conviene una segunda revisión?** Una revisión independiente puede revelar fallos que las pruebas iniciales no cubren, por ejemplo en audio, gestos táctiles o exportaciones. Es opcional salvo que la exijan las reglas del repositorio o se haya solicitado. Revisar el SHA del PR, reproducir los casos de riesgo y comunicar los hallazgos. La revisión termina con ese informe.
+### Revisión manual e integración
+
+Aplicar la [política de revisión manual](../AGENTS.md#revisión-manual-obligatoria) a todos los PR, incluidos los de documentación y bitácora.
+
+1. El responsable del proyecto revisa el diff completo, los resultados y el SHA actual. Si se añaden cambios, vuelve a revisar el PR antes de aprobarlo.
+2. Una revisión técnica adicional puede ayudar a detectar fallos de audio, gestos táctiles o exportación. Es opcional salvo que se solicite o la exijan las reglas de la rama. El informe complementa la revisión del responsable.
+3. Una vez aprobado el cambio y satisfechas las comprobaciones, el responsable hace el merge manualmente y elimina la rama provisional. Los agentes dejan estas dos acciones al responsable. Si solo cambió documentación sin efecto en la distribución, el flujo termina aquí.
 
 ### Publicación
 
 > Autorizo cerrar el ciclo de publicación del PR indicado.
 
-Esta instrucción cubre la integración del cambio identificado, el despliegue que corresponda y el registro de ese evento. Si se solicita una operación aislada, limitarse a ella. Por ejemplo, «publica desde `main`» deja los PR abiertos sin integrar.
+El merge por sí solo no autoriza la publicación. Esta instrucción autoriza el despliegue del cambio ya integrado, su verificación y la preparación del PR de la bitácora. Si se solicita una operación aislada, limitarse a ella.
 
-1. Identificar un único PR por su enlace, número o contexto inequívoco. Verificar destino, diff, SHA revisado, pruebas y requisitos de la rama. Si hay cambios sin revisar, conflictos o comprobaciones fallidas, detenerse y explicar qué falta.
-2. Integrar únicamente la revisión verificada y comprobar el resultado en `main`. Si el PR ya se integró, confirmar su presencia y revisar cualquier cambio posterior antes de continuar. Evitar publicar cambios ajenos al alcance autorizado.
+1. Identificar un único PR por su enlace, número o contexto inequívoco. Confirmar que se integró en `main`. Si sigue abierto o se cerró sin integrar, detenerse e informar sin desplegar.
+2. Verificar el diff, el SHA revisado, las pruebas y la presencia del cambio en `main`. Revisar los commits posteriores. Ante cambios sin revisar o fuera del alcance autorizado, comprobaciones fallidas o evidencia insuficiente, detenerse y explicar qué falta.
 3. Aplicar el [protocolo de despliegue](#1-identificar-el-origen-y-el-destino) de las secciones 1 a 4. Si la versión activa ya está vinculada a GitHub y solo cambió documentación sin efecto en la distribución, terminar sin desplegar ni crear otro registro. Si se interrumpió una publicación, consultar primero su estado y reanudar desde el paso pendiente.
 4. Comunicar los enlaces a los PR, la versión activa, los SHA y cualquier paso pendiente. La copia local se actualiza con la tercera instrucción.
 
@@ -30,8 +36,8 @@ Esta instrucción cubre la integración del cambio identificado, el despliegue q
 El PR documental acredita un evento que ya ocurrió. La comprobación consiste en cotejar el registro con la evidencia de publicación, equivalencia o reversión. La fila queda fuera de `dist/`. Volver a desplegar generaría otro evento que habría que registrar.
 
 - Buscar primero la fila en `main` y en los PR abiertos. Si ya está integrada y es correcta, terminar. Si existe un PR para ese evento, reutilizarlo. Evitar duplicados.
-- Antes de integrar, confirmar que el diff completo añade **una sola fila** en la tabla de este archivo, sin otras modificaciones ni eliminaciones. Cotejar fecha UTC, versión, SHA del código compilado, SHA de Sites, resultado y alcance con la evidencia. El commit documental tendrá su propio SHA.
-- Con autorización para cerrar ese ciclo o integrar ese registro, y si se cumplen las reglas de la rama, integrar el SHA documental verificado y comprobar la fila en `main`. Si falta autorización, hay discrepancias o el PR incluye otros cambios, dejarlo pendiente e informar. En todos los casos, conservar la publicación existente.
+- Antes de entregar el PR para revisión, confirmar que el diff completo añade **una sola fila** en la tabla de este archivo, sin otras modificaciones ni eliminaciones. Cotejar fecha UTC, versión, SHA del código compilado, SHA de Sites, resultado y alcance con la evidencia. El commit documental tendrá su propio SHA.
+- Entregar el enlace, el SHA y la evidencia al responsable. Dejar el PR abierto para su revisión y merge manual, incluso si solo añade la fila correcta. Informar de cualquier discrepancia. Tras la integración, comprobar la fila en `main` sin volver a desplegar.
 
 ### Sincronización local
 
