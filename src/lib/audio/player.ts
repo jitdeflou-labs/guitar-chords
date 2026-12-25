@@ -1,7 +1,8 @@
-import type { Position } from '../../data/chords/catalog.ts'
+import type { Position, PositionId } from '../../data/chords/catalog.ts'
 import { sounding, type PlayedString, type StringNumber } from '../music/strings.ts'
 import type { PerformanceMode, Stroke } from '../music/performance.ts'
 import { Samples, type Sample } from './samples.ts'
+import { PracticeLoop, type LoopControls } from './practice-loop.ts'
 
 type Voice = { source: AudioBufferSourceNode, level: GainNode }
 type PlayerEvents = {
@@ -21,6 +22,9 @@ export class Player {
   private queued = Promise.resolve()
   private manual = false
   private lastStroke = 0
+  private currentLoop: PracticeLoop | undefined
+
+  get loop() { return this.currentLoop }
 
   constructor(events: PlayerEvents) {
     this.events = events
@@ -97,7 +101,25 @@ export class Player {
     return true
   }
 
+  startLoop(columns: readonly PositionId[], controls: LoopControls) {
+    this.stop()
+    // iOS requires the context to be unlocked by the original user gesture.
+    const context = this.unlock()
+    if (!context || !columns.length) return controls.finish(true)
+    const loop = new PracticeLoop(context, this.output!, {
+      ...controls,
+      finish: failed => {
+        this.currentLoop = undefined
+        controls.finish(failed)
+      },
+    })
+    this.currentLoop = loop
+    const ready = context.state === 'running' ? Promise.resolve() : this.waitUntilRunning(context)
+    void loop.start(columns, this.samples, ready).catch(() => loop.stop(true))
+  }
+
   stop() {
+    this.currentLoop?.stop()
     this.generation++
     this.manual = false
     this.queued = Promise.resolve()

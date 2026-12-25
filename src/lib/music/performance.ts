@@ -5,8 +5,11 @@ type ChordMode = 'strum' | 'arpeggio'
 export type PerformanceMode = ChordMode | 'manual' | 'reference'
 export type Stroke = { note: PlayedString, delay: number }
 
+// A six-string downstroke takes 35 ms from the first attack to the last.
+export const strumGap = 0.007
+
 export function sequence(chord: Position, mode: ChordMode): Stroke[] {
-  const interval = mode === 'strum' ? 0.038 : 0.46
+  const interval = mode === 'strum' ? strumGap : 0.46
   return sounding(chord).map((note, index) => ({ note, delay: index * interval }))
 }
 

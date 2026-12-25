@@ -2,7 +2,7 @@
 
 Las grabaciones proceden de [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/systems/instruments/meta-nylon-guitar/README.md), dentro de [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/README.md). El [inventario del instrumento](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/systems/instruments/meta-nylon-guitar/manifest.json) identifica la colección como `CC0-1.0`. Se puede consultar la [dedicación CC0 1.0](https://github.com/facebookincubator/Meta-open-sound/blob/a35af6ccc89efbb119778d41d12db03ecafb3889/LICENSE).
 
-Se usó la revisión `a35af6ccc89efbb119778d41d12db03ecafb3889` y la capa de pulsación con los dedos `Vel01Finger`. Las veinte combinaciones cubren las catorce posiciones. Dos cuerdas que dan la misma altura pueden tener timbres diferentes. Cada archivo identifica la cuerda y el traste de origen.
+Se usó la revisión `a35af6ccc89efbb119778d41d12db03ecafb3889` y la capa de pulsación con los dedos `Vel01Finger`. El banco contiene veinte combinaciones de cuerda y traste. Dos cuerdas que dan la misma altura pueden tener timbres diferentes. Cada archivo identifica la cuerda y el traste de origen.
 
 ## Archivos
 
@@ -19,9 +19,16 @@ La primera posición, Am, prepara cinco grabaciones que suman 297 520 bytes en O
 
 - Para preparar las copias M4A se decodificó el Ogg a PCM mono de 48 kHz y se guardó temporalmente en WAV de 16 bits. La conversión se realizó con `afconvert -f m4af -d aac -b 80000 entrada.wav salida.m4a` en macOS.
 - Se midió la fundamental de cada nota con una ventana de Hann sobre la región sostenida y una transformada de Fourier cerca de su frecuencia esperada. La referencia es A4 a 440 Hz. `src/lib/audio/samples.ts` conserva los pequeños desvíos observados en cents. Se corrigen con la tasa de reproducción de cada voz, conservando el archivo original.
+- Ocho combinaciones del catálogo carecen de una grabación propia. Se usa la toma más cercana de la misma cuerda y se multiplica su tasa corregida por `2 ** ((trasteDestino - trasteGrabado) / 12)`. El ajuste se aplica a cada voz para que la muestra en caché conserve su afinación de origen.
 - Al decodificar se detecta el ataque y se conservan hasta 2 ms previos. El ajuste de nivel toma los primeros 300 ms de la nota y limita la ganancia según su pico. Un compresor en la salida conjunta controla los transitorios.
-- El rasgueo programado separa los ataques 38 ms. El arpegio los separa 460 ms. Para el gesto manual se tienen en cuenta los tiempos y la dirección del puntero, interpolando las cuerdas que haya cruzado entre eventos.
+- El rasgueo programado separa los ataques 7 ms. En un acorde de seis cuerdas transcurren 35 ms entre el primer ataque y el último. El arpegio los separa 460 ms. Para el gesto manual se tienen en cuenta los tiempos y la dirección del puntero, interpolando las cuerdas que haya cruzado entre eventos.
 - El contexto de reproducción se crea por interacción. Un cambio de posición invalida las cargas anteriores, cancela los indicadores pendientes y desvanece las voces activas. La salida queda en silencio al ocultar la página.
+
+## Práctica y metrónomo
+
+La práctica prepara las muestras de las columnas seleccionadas. El reloj de Web Audio marca los cuatro pulsos del compás y el rasgueo del primero. Al cambiar de acorde se amortiguan también las cuerdas que quedan en silencio en la nueva posición.
+
+El metrónomo usa un solo golpe generado con Sound, recortado y ajustado de nivel. Se guarda en `public/assets/audio/click.wav` como PCM mono de 16 bits a 24 kHz. Es un recurso independiente del banco de guitarra de Meta. El primer pulso tiene un clic más fuerte. Si el archivo falla, se mantienen la guitarra y la cuenta visual.
 
 ## Afinación por comparación
 

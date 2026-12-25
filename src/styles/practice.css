@@ -1,0 +1,66 @@
+.study { container-type: inline-size; }
+#practice {
+  padding: .75rem .94rem .66rem;
+  margin-bottom: .95rem;
+  border: 1px solid #cbdfd3;
+  border-radius: 16px;
+  background: #edf5ed;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.practice-row, .tempo-row, #beats, #practice-info { display: flex; align-items: center; }
+.practice-row { justify-content: space-between; gap: .4rem; }
+#play-loop { min-width: 8rem; padding: .58rem .75rem; border-radius: 10px; font-size: 1rem; gap: .42rem; }
+#play-loop .icon { width: 1rem; }
+#practice.running #play-loop .icon { display: none; }
+#practice.running #play-loop::before { content: ""; width: .79rem; height: .79rem; background: currentColor; border-radius: 2px; }
+#beats { justify-content: center; gap: clamp(3px, 1.7cqw, 10px); flex: 1; }
+#beats b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: clamp(1.38rem, 7.2cqw, 2.15rem);
+  aspect-ratio: 1;
+  background: #fffdf6;
+  color: #426059;
+  font-size: .95rem;
+  box-shadow: inset 0 0 0 1px #c5d8cb;
+}
+#beats b.active { background: var(--green); color: white; box-shadow: none; }
+#beats b.active:first-child { background: var(--gold); color: #202d29; box-shadow: inset 0 0 0 1px #cf932c; }
+#click-toggle { border-radius: 10px; padding: .42rem .72rem; gap: .35rem; font-size: .92rem; background: var(--light); }
+#click-toggle[aria-pressed=true] { background: #d1e8da; color: var(--green); border-color: #6b9984; }
+#click-toggle[aria-pressed=true] .muted, #click-toggle[aria-pressed=false] .waves { display: none; }
+.tempo-row { margin-top: .26rem; gap: .24rem; }
+.tempo-row label { cursor: pointer; white-space: nowrap; font-size: .87rem; font-weight: 600; padding-right: .2rem; min-width: 5.08rem; }
+#speed { font-size: 1.22rem; letter-spacing: -.02em; }
+.tempo-row button { width: 44px; min-width: 40px; min-height: 44px; font-size: 1.45rem; text-decoration: none; line-height: 1; }
+.tempo-row button:hover { background: #dceee2; }
+#tempo { accent-color: var(--green); min-width: 0; width: 100%; height: 44px; flex: 1; margin: 0; touch-action: pan-y; }
+#practice-info { justify-content: center; gap: .4rem; color: #415951; font-size: .9rem; font-weight: 500; min-height: 1.55rem; line-height: 1.3; }
+#practice-info .icon { width: 1.12em; height: 1.12em; stroke-width: 2.1; }
+#bar-status b { color: var(--green); }
+#practice.running ~ #compare-actions #suggestion { visibility: hidden; }
+#practice.running ~ #tab-scroll #tab thead button[aria-pressed=true] { background: var(--green); color: #fff; }
+#practice.running ~ #tab-scroll #tab tr.resonating td:not(.active) { --fill: var(--paper); }
+@container (width < 24rem) {
+  #practice { padding: .6rem .55rem; }
+  #play-loop { min-width: 6.5rem; padding: .48rem .5rem; font-size: .93rem; gap: .28rem; }
+  #click-toggle { padding: .4rem .46rem; font-size: .87rem; }
+  #beats { gap: 3px; }
+  .practice-row, .tempo-row { gap: .15rem; }
+  #practice-info { font-size: .85rem; }
+}
+@container (width < 19rem) {
+  #click-toggle { font-size: 0; min-width: 44px; padding: 0; }
+  #click-toggle .icon { width: 20px; height: 20px; }
+  #play-loop { min-width: 6rem; }
+}
+@container (width < 17rem) {
+  .practice-row { flex-wrap: wrap; }
+  #beats { order: 3; flex-basis: 100%; margin-top: .4rem; }
+  .tempo-row { flex-wrap: wrap; }
+  .tempo-row label { text-align: center; width: 100%; }
+  #tempo { min-width: 3rem; }
+}
+#click-warning { font-size: .9rem; text-align: center; margin-top: .6rem; }

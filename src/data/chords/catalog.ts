@@ -1,10 +1,10 @@
-export const roots = ['C', 'D', 'E', 'F', 'G', 'A'] as const
+export const roots = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
 export type Root = (typeof roots)[number]
 export type Finger = 1 | 2 | 3 | 4
 
 // Read from string 6 (low E) to string 1 (high E).
 // null = omit, 0 = open, [fret, finger] = stopped.
-type Stop = null | 0 | readonly [1 | 2 | 3 | 4, Finger]
+type Stop = null | 0 | readonly [1 | 2 | 3 | 4 | 5, Finger]
 type Shape = readonly [Stop, Stop, Stop, Stop, Stop, Stop]
 type Chord = {
   root: Root
@@ -12,13 +12,22 @@ type Chord = {
   name: string
   shape: Shape
   variant?: string
-  barre?: { fret: number, finger: Finger }
+  barre?: { fret: 1 | 2 | 3, finger: 1, from: 5 | 6 }
 }
 
 const catalog = {
   C: {
     root: 'C', symbol: 'C', name: 'Do mayor',
     shape: [null, [3, 3], [2, 2], 0, [1, 1], 0],
+  },
+  Cm: {
+    root: 'C', symbol: 'Cm', name: 'Do menor',
+    barre: { fret: 3, finger: 1, from: 5 },
+    shape: [null, [3, 1], [5, 3], [5, 4], [4, 2], [3, 1]],
+  },
+  C7: {
+    root: 'C', symbol: 'C7', name: 'Do séptima',
+    shape: [null, [3, 3], [2, 2], [3, 4], [1, 1], 0],
   },
   D: {
     root: 'D', symbol: 'D', name: 'Re mayor',
@@ -44,18 +53,29 @@ const catalog = {
     root: 'E', symbol: 'E7', name: 'Mi séptima',
     shape: [0, [2, 2], 0, [1, 1], 0, 0],
   },
-  'F-three': {
-    root: 'F', symbol: 'F', name: 'Fa mayor', variant: 'Tres cuerdas',
-    shape: [null, null, [3, 3], [2, 2], [1, 1], null],
-  },
-  'F-barre': {
-    root: 'F', symbol: 'F', name: 'Fa mayor', variant: 'Con cejilla',
-    barre: { fret: 1, finger: 1 },
+  F: {
+    root: 'F', symbol: 'F', name: 'Fa mayor',
+    barre: { fret: 1, finger: 1, from: 6 },
     shape: [[1, 1], [3, 3], [3, 4], [2, 2], [1, 1], [1, 1]],
+  },
+  Fm: {
+    root: 'F', symbol: 'Fm', name: 'Fa menor',
+    barre: { fret: 1, finger: 1, from: 6 },
+    shape: [[1, 1], [3, 3], [3, 4], [1, 1], [1, 1], [1, 1]],
+  },
+  F7: {
+    root: 'F', symbol: 'F7', name: 'Fa séptima',
+    barre: { fret: 1, finger: 1, from: 6 },
+    shape: [[1, 1], [3, 3], [1, 1], [2, 2], [1, 1], [1, 1]],
   },
   G: {
     root: 'G', symbol: 'G', name: 'Sol mayor',
     shape: [[3, 2], [2, 1], 0, 0, 0, [3, 3]],
+  },
+  Gm: {
+    root: 'G', symbol: 'Gm', name: 'Sol menor',
+    barre: { fret: 3, finger: 1, from: 6 },
+    shape: [[3, 1], [5, 3], [5, 4], [3, 1], [3, 1], [3, 1]],
   },
   G7: {
     root: 'G', symbol: 'G7', name: 'Sol séptima',
@@ -72,6 +92,21 @@ const catalog = {
   A7: {
     root: 'A', symbol: 'A7', name: 'La séptima',
     shape: [null, 0, [2, 1], 0, [2, 2], 0],
+  },
+  B: {
+    root: 'B', symbol: 'B', name: 'Si mayor',
+    barre: { fret: 2, finger: 1, from: 5 },
+    shape: [null, [2, 1], [4, 2], [4, 3], [4, 4], [2, 1]],
+  },
+  Bm: {
+    root: 'B', symbol: 'Bm', name: 'Si menor',
+    barre: { fret: 2, finger: 1, from: 5 },
+    shape: [null, [2, 1], [4, 3], [4, 4], [3, 2], [2, 1]],
+  },
+  B7: {
+    root: 'B', symbol: 'B7', name: 'Si séptima',
+    barre: { fret: 2, finger: 1, from: 5 },
+    shape: [null, [2, 1], [4, 3], [2, 1], [4, 4], [2, 1]],
   },
 } as const satisfies Record<string, Chord>
 

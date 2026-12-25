@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Practice } from '../src/lib/practice.ts'
-import { positions } from '../src/data/chords/catalog.ts'
+import { positions, roots } from '../src/data/chords/catalog.ts'
 import { suggestionFor, suggestions } from '../src/data/chords/practice.ts'
 
 test('starts silently with one open tablature and a confirmed Am', () => {
@@ -16,18 +16,17 @@ test('starts silently with one open tablature and a confirmed Am', () => {
 test('browsing a root with choices keeps the last confirmed position', () => {
   const state = new Practice()
   state.automatic = true
-  state.browse('C')
-  assert.equal(state.active, 'C')
-  for (const root of ['A', 'G', 'E', 'D', 'F']) {
+  state.select('C')
+  for (const root of roots) {
     state.browse(root)
     assert.equal(state.root, root)
     assert.equal(state.active, 'C')
     assert.deepEqual(state.columns, ['C'])
   }
-  state.select('F-barre')
-  assert.deepEqual(state.columns, ['F-barre'])
-  state.select('F-three')
-  assert.deepEqual(state.columns, ['F-three'])
+  state.select('F')
+  assert.deepEqual(state.columns, ['F'])
+  state.select('Fm')
+  assert.deepEqual(state.columns, ['Fm'])
 })
 
 test('compare, collapse, change, reopen and return to a single chord', () => {
@@ -43,21 +42,23 @@ test('compare, collapse, change, reopen and return to a single chord', () => {
   assert.equal(state.tabVisible, false)
   assert.deepEqual(state.columns, ['Am', 'C'])
   state.tabVisible = true
-  assert.equal(state.active, 'C')
+  assert.equal(state.active, 'Am')
+  state.select('C')
   state.toggleComparison()
   assert.deepEqual(state.columns, ['C'])
 })
 
-test('all positions fit in a comparison, including both Fs, with no duplicate', () => {
+test('all 21 positions fit in a comparison without duplicates', () => {
   const state = new Practice()
   state.toggleComparison()
   for (const item of positions) state.select(item.id)
-  assert.equal(state.columns.length, 14)
-  state.select('F-three')
-  state.remove('F-three')
-  assert.equal(state.active, 'F-barre')
+  assert.equal(state.columns.length, 21)
+  state.select('F')
+  assert.equal(state.columns.length, 21)
+  state.remove('F')
+  assert.equal(state.active, 'Fm')
   state.remove('C')
-  assert.equal(state.active, 'F-barre')
+  assert.equal(state.active, 'Fm')
   for (const id of [...state.columns]) state.remove(id)
   assert.deepEqual(state.columns, [state.active])
   assert.equal(state.columns.length, 1)

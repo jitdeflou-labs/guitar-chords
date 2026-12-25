@@ -7,6 +7,7 @@ import { element } from './ui.ts'
 const scroll = element('#tab-scroll')
 const table = element<HTMLTableElement>('#tab')
 const actions = element('#compare-actions')
+const practice = element('#practice')
 const add = element<HTMLButtonElement>('#add-chord')
 const suggestion = element('#suggestion')
 const compare = element('#compare')
@@ -31,6 +32,7 @@ export function drawTab(state: Practice) {
   const { comparing, columns, active } = state
   compare.setAttribute('aria-pressed', String(comparing))
   actions.hidden = !comparing
+  practice.hidden = !comparing
   table.classList.toggle('multiple', comparing)
   count = columns.length
   minimum = columns.some(id => position(id).variant) ? 6.6 : 5.45
@@ -68,6 +70,19 @@ export function drawTab(state: Practice) {
         <p>${next.tip}</p>` : ''
   }
   if (state.tabVisible) revealColumn()
+}
+
+// Move the highlight in place so playback never steals focus or rebuilds the table.
+export function highlightColumn(id: PositionId) {
+  for (const button of table.querySelectorAll<HTMLButtonElement>('thead [data-select]')) {
+    const selected = button.dataset.select === id
+    button.setAttribute('aria-pressed', String(selected))
+    button.closest('th')!.classList.toggle('active', selected)
+  }
+  for (const cell of table.querySelectorAll<HTMLTableCellElement>('td[data-column]')) {
+    cell.classList.toggle('active', cell.dataset.column === id)
+  }
+  revealColumn()
 }
 
 function updateRange() {

@@ -19,7 +19,7 @@
   font-weight: 600;
   color: var(--green);
 }
-.roots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, 1.55vw, 10px); }
+.roots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1.2vw, 8px); }
 .roots button, [data-position] { border: 1px solid var(--border); background: var(--light); }
 .roots button {
   flex-direction: column;
@@ -45,7 +45,6 @@
 .choices, #options, #add-options { display: flex; flex-direction: column; }
 .choices { justify-content: space-between; gap: 6px; }
 #options, #add-options { gap: clamp(7px, 2vw, 11px); }
-.family-name { font-size: 1rem; font-weight: 600; padding-block: .15rem; }
 [data-position] {
   gap: .38rem;
   justify-content: flex-start;
@@ -96,7 +95,7 @@
 .autoplay input:checked { background: var(--green); border-color: var(--green); }
 .autoplay input:checked::before { transform: translateX(19px); background: white; }
 
-/* The number rail sits outside the four equal fret spaces. */
+/* The number rail sits outside the equal fret spaces. */
 #neck {
   margin: 26px 0 2px 15px;
   position: relative;
@@ -119,6 +118,8 @@
 }
 .frets, .neck-strings { position: absolute; inset: 0; display: grid; }
 .frets { grid-template-rows: repeat(4, 1fr); }
+#neck.five-frets .frets { grid-template-rows: repeat(5, 1fr); }
+#neck.five-frets :is(.finger, .barre) { top: calc((var(--fret) - .5) * 20%); }
 .fret { position: relative; display: flex; align-items: center; }
 .fret::after {
   content: "";
@@ -191,12 +192,15 @@
   z-index: 1;
 }
 .barre {
+  white-space: nowrap;
   width: 98%;
   aspect-ratio: auto;
   height: 1.9rem;
   border-radius: 2rem;
   font-size: .94rem;
 }
+/* A fifth-string barre leaves the low E visible. */
+#neck.partial-barre .barre { width: 81.33%; left: 58.333%; }
 :is(.current, .resonating) .wire {
   --gauge: 5px;
   background: var(--mint);
@@ -248,6 +252,19 @@
   cursor: pointer;
   height: 100%;
   border-radius: 8px;
+}
+/* Constrain string hit areas in iPad Safari without changing the tuner. */
+#body.soundboard {
+  flex: none;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+#body.soundboard > button {
+  -webkit-appearance: none;
+  appearance: none;
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
 }
 .soundboard button:focus-visible { outline: 3px solid var(--dark-green); outline-offset: -4px; box-shadow: inset 0 0 0 6px var(--light); }
 .soundboard button:active { filter: none; }
@@ -328,9 +345,8 @@
 @media (max-width: 375px), (min-width: 740px) and (max-width: 834px) {
   [data-position] { padding-inline: .5em; gap: .18em; font-size: .87rem; }
   [data-position] b { min-width: 1.76em; }
-  [data-position]:not([data-position^="F-"]) .icon { display: none; }
+  [data-position][aria-pressed="true"] .icon { display: none; }
   .autoplay { font-size: .85rem; }
-  .roots { gap: 5px; }
   .neck-row { gap: 13px; }
   .readout { font-size: .8rem; }
 }
@@ -379,11 +395,21 @@
   .string-number { outline: 1px solid ButtonText; }
 }
 
-.string-key { display: grid; gap: .4rem; padding: .48rem .24rem; color: var(--muted); font-size: .92rem; }
-.string-key span { display: flex; align-items: center; gap: .48rem; }
-.string-key b { width: 1em; font: bold 1.2em/1 Arial, sans-serif; text-align: center; color: var(--ink); }
+@container (width < 24rem) {
+  #options [data-position] { gap: .3em; padding-inline: .5em; font-size: .89rem; }
+  #options [data-position] b { min-width: 1.6em; }
+  #options [data-position] .icon { display: none; }
+  #neck .barre { font-size: .82rem; height: 1.65rem; }
+}
+@container (width < 21rem) {
+  .roots { gap: 4px; }
+  .roots b { font-size: 1.07rem; }
+  .roots button { font-size: .82rem; }
+}
+@container (width < 17rem) {
+  .roots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @container (max-width: 17.9rem) {
-  .roots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .neck-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .choices { grid-row: 1; }
   .autoplay { flex-wrap: wrap; }
