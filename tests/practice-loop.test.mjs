@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BeatClock, PracticeLoop } from '../src/lib/audio/practice-loop.ts'
+import { BeatClock } from '../src/lib/audio/practice-loop.ts'
 
 for (const bpm of [40, 72, 180]) {
   test(`four pulses per column at ${bpm} BPM, with no drift at wraparound`, () => {
@@ -35,16 +35,18 @@ test('a delayed scheduler does not fire missed beats in a burst', () => {
 })
 
 // Record when Web Audio would start each voice. No audio hardware or network.
-function session(t, clickAvailable) {
+async function session(t, clickAvailable) {
+  // Each simulated page needs its own module-level click buffer, regardless of test order.
+  const { PracticeLoop } = await import(`../src/lib/audio/practice-loop.ts?case=${encodeURIComponent(t.name)}`)
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
   globalThis.window = globalThis
-  globalThis.document = { baseURI: 'https://example.org/guitar/' }
+  globalThis.document = { baseURI: 'https://example.org/guitar/', hidden: false, hasFocus: () => false }
   t.after(() => { delete globalThis.window; delete globalThis.document })
   t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url.pathname, '/guitar/assets/audio/click.wav')
     return { ok: clickAvailable, arrayBuffer: async () => new ArrayBuffer(0) }
   })
-  const attacks = [], pulses = [], finished = []
+  const attacks = [], stops = [], pulses = [], finished = []
   let missing = false
   const node = {
     connect: destination => destination, disconnect() {},
@@ -55,7 +57,8 @@ function session(t, clickAvailable) {
     get currentTime() { return Date.now() / 1000 },
     createGain: () => ({ ...node, gain: { ...node.gain } }),
     createBufferSource: () => ({
-      ...node, playbackRate: {}, stop() {},
+      ...node, playbackRate: {},
+      stop(when) { stops.push({ buffer: this.buffer, when }) },
       start(when) { attacks.push({ buffer: this.buffer, when }) },
     }),
     decodeAudioData: async () => 'click',
@@ -71,11 +74,46 @@ function session(t, clickAvailable) {
   function advance(ms) {
     for (let i = 0; i < ms; i += 25) t.mock.timers.tick(25)
   }
-  return { loop, samples, attacks, pulses, finished, advance, missing: () => missing }
+  return { loop, samples, attacks, stops, pulses, finished, advance, missing: () => missing }
 }
 
+test('a load that finishes in an unfocused hidden page cannot start the loop', async t => {
+  const { loop, samples, attacks, pulses, finished, advance } = await session(t, true)
+  const ready = Promise.withResolvers()
+  const pending = loop.start(['Am'], samples, ready.promise)
+  document.hidden = true
+  ready.resolve()
+  await pending
+  advance(2000)
+  assert.deepEqual([attacks, pulses, finished], [[], [], [false]])
+})
+
+test('a hidden but focused tab can play until focus leaves, even without a visibility event', async t => {
+  const { loop, samples, attacks, pulses, finished, advance } = await session(t, true)
+  document.hidden = true
+  document.hasFocus = () => true
+  await loop.start(['Am', 'D'], samples, Promise.resolve())
+  advance(200)
+  document.hasFocus = () => false
+  advance(3000)
+  assert.deepEqual(attacks.map(attack => attack.buffer), [5, 4, 3, 2, 1, 'click'])
+  assert.deepEqual(pulses, [[0, 0]])
+  assert.deepEqual(finished, [false])
+})
+
+test('stopping before the first pulse cancels already scheduled notes and click', async t => {
+  const { loop, samples, attacks, stops, pulses, finished, advance } = await session(t, true)
+  await loop.start(['Am'], samples, Promise.resolve())
+  loop.stop()
+  advance(2000)
+  assert.deepEqual(attacks.map(attack => attack.buffer), [5, 4, 3, 2, 1, 'click'])
+  assert.deepEqual(stops.map(stop => stop.buffer), attacks.map(attack => attack.buffer))
+  assert.ok(stops.every((stop, i) => stop.when <= attacks[i].when))
+  assert.deepEqual([pulses, finished], [[], [false]])
+})
+
 test('a failed click leaves the guitar and visual count available', async t => {
-  const { loop, samples, attacks, pulses, missing, advance } = session(t, false)
+  const { loop, samples, attacks, pulses, missing, advance } = await session(t, false)
   await loop.start(['Cm'], samples, Promise.resolve())
   advance(1600)
   assert.ok(missing())
@@ -85,7 +123,7 @@ test('a failed click leaves the guitar and visual count available', async t => {
 })
 
 test('only the downbeat triggers a strum and stopping cancels future beats', async t => {
-  const { loop, samples, attacks, pulses, finished, advance } = session(t, true)
+  const { loop, samples, attacks, pulses, finished, advance } = await session(t, true)
   await loop.start(['B', 'Bm'], samples, Promise.resolve())
   advance(4200)
   const clicks = attacks.filter(a => a.buffer === 'click')
@@ -105,7 +143,7 @@ test('only the downbeat triggers a strum and stopping cancels future beats', asy
 })
 
 test('a cancelled load cannot restart playback or update the active column', async t => {
-  const { loop, samples, attacks, pulses, finished, advance } = session(t, true)
+  const { loop, samples, attacks, pulses, finished, advance } = await session(t, true)
   const ready = Promise.withResolvers()
   const pending = loop.start(['Gm'], samples, ready.promise)
   loop.stop()

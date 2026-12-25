@@ -60,6 +60,7 @@ La fuente de cada posición es una lista de seis entradas, de la sexta cuerda a 
 - [Catálogo y desarrollo de la experiencia](docs/experience.md)
 - [Fuente, preparación e inventario del sonido](docs/audio.md)
 - [Validación técnica y pruebas con una guitarra](docs/validation.md)
+- [Sincronización del sitio oficial y bitácora de versiones](docs/deployment.md)
 
 ## Distribución y licencia
 

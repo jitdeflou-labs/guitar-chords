@@ -3,9 +3,11 @@ import { sounding, type PlayedString, type StringNumber } from '../music/strings
 import type { PerformanceMode, Stroke } from '../music/performance.ts'
 import { Samples, type Sample } from './samples.ts'
 import { PracticeLoop, type LoopControls } from './practice-loop.ts'
+import { isInBackground } from './page.ts'
 
 type Voice = { source: AudioBufferSourceNode, level: GainNode }
 type PlayerEvents = {
+  interrupted: () => void
   strike: (note: PlayedString, mode: PerformanceMode) => void
   status: (message: string, failed?: boolean) => void
   finish: () => void
@@ -74,6 +76,7 @@ export class Player {
       if (generation !== this.generation) return
       if (context.state !== 'running') await this.waitUntilRunning(context)
       if (generation !== this.generation) return
+      if (isInBackground()) return this.events.interrupted()
       this.clearTimer(loading)
       if (!samples || context.state !== 'running') {
         this.stop()
