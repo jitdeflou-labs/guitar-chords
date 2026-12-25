@@ -1,10 +1,49 @@
 # Sincronización con ChatGPT Sites
 
-GitHub conserva el código fuente de Guitar Chords. ChatGPT Sites sirve la compilación estática. La sincronización es semiautomática y va de `main` al sitio existente. Integrar un PR deja el sitio publicado sin cambios.
+GitHub conserva el código fuente de Guitar Chords. ChatGPT Sites sirve la compilación estática. La publicación es semiautomática y va de `main` al sitio existente. Integrar un PR deja el sitio publicado sin cambios.
 
-La publicación se inicia con una solicitud explícita como la siguiente.
+## Flujo de colaboración
 
-> Sincronizar Guitar Chords desde main. Publicar solo si la validación es satisfactoria. Conservar la URL y el acceso público. Informar del resultado y registrar la versión.
+ChatGPT y Codex comparten el trabajo mediante el pull request (PR) de GitHub. Cualquier persona o herramienta con los permisos adecuados puede continuar desde su enlace. Al retomar la tarea, consultar el diff, los resultados y el SHA actual del PR.
+
+### Desarrollo
+
+> Desarrolla el cambio y prepara el PR.
+
+Partir de `main` actualizado, crear una rama para el cambio y seguir las [reglas de validación](../AGENTS.md#cambios-y-revisión). Abrir el PR hacia `main` con el alcance, cómo probarlo, los resultados y los riesgos pendientes. Entregar el enlace y el SHA probado. Dejar el PR abierto.
+
+**¿Cuándo conviene una segunda revisión?** Una revisión independiente puede revelar fallos que las pruebas iniciales no cubren, por ejemplo en audio, gestos táctiles o exportaciones. Es opcional salvo que la exijan las reglas del repositorio o se haya solicitado. Revisar el SHA del PR, reproducir los casos de riesgo y comunicar los hallazgos. La revisión termina con ese informe.
+
+### Publicación
+
+> Autorizo cerrar el ciclo de publicación del PR indicado.
+
+Esta instrucción cubre la integración del cambio identificado, el despliegue que corresponda y el registro de ese evento. Si se solicita una operación aislada, limitarse a ella. Por ejemplo, «publica desde `main`» deja los PR abiertos sin integrar.
+
+1. Identificar un único PR por su enlace, número o contexto inequívoco. Verificar destino, diff, SHA revisado, pruebas y requisitos de la rama. Si hay cambios sin revisar, conflictos o comprobaciones fallidas, detenerse y explicar qué falta.
+2. Integrar únicamente la revisión verificada y comprobar el resultado en `main`. Si el PR ya se integró, confirmar su presencia y revisar cualquier cambio posterior antes de continuar. Evitar publicar cambios ajenos al alcance autorizado.
+3. Aplicar el [protocolo de despliegue](#1-identificar-el-origen-y-el-destino) de las secciones 1 a 4. Si la versión activa ya está vinculada a GitHub y solo cambió documentación sin efecto en la distribución, terminar sin desplegar ni crear otro registro. Si se interrumpió una publicación, consultar primero su estado y reanudar desde el paso pendiente.
+4. Comunicar los enlaces a los PR, la versión activa, los SHA y cualquier paso pendiente. La copia local se actualiza con la tercera instrucción.
+
+### Control de la bitácora
+
+El PR documental acredita un evento que ya ocurrió. La comprobación consiste en cotejar el registro con la evidencia de publicación, equivalencia o reversión. La fila queda fuera de `dist/`. Volver a desplegar generaría otro evento que habría que registrar.
+
+- Buscar primero la fila en `main` y en los PR abiertos. Si ya está integrada y es correcta, terminar. Si existe un PR para ese evento, reutilizarlo. Evitar duplicados.
+- Antes de integrar, confirmar que el diff completo añade **una sola fila** en la tabla de este archivo, sin otras modificaciones ni eliminaciones. Cotejar fecha UTC, versión, SHA del código compilado, SHA de Sites, resultado y alcance con la evidencia. El commit documental tendrá su propio SHA.
+- Con autorización para cerrar ese ciclo o integrar ese registro, y si se cumplen las reglas de la rama, integrar el SHA documental verificado y comprobar la fila en `main`. Si falta autorización, hay discrepancias o el PR incluye otros cambios, dejarlo pendiente e informar. En todos los casos, conservar la publicación existente.
+
+### Sincronización local
+
+> Sincroniza Guitar Chords.
+
+Codex local actualiza la copia de trabajo desde GitHub. Esta instrucción deja intactos los remotos y la publicación. También puede ejecutarse antes de empezar el siguiente cambio.
+
+1. Verificar el repositorio, el remoto y la copia principal. Registrar rama, SHA y estado. Proteger trabajo pendiente, archivos sin seguimiento, ramas y otros directorios de trabajo. Ante una operación incompleta o riesgo de pérdida, limitarse al diagnóstico.
+2. Usar el remoto verificado en lugar de `origin` si difiere. Ejecutar `git fetch --no-prune origin` y fijar `OBJETIVO=$(git rev-parse refs/remotes/origin/main)`. Si existe `main` local, comprobar su seguimiento y ejecutar `git merge-base --is-ancestor main "$OBJETIVO"` antes de cambiar de rama. Continuar solo si devuelve 0. Si está adelantada o divergió, detenerse sin forzar ni reescribir el historial.
+3. En la copia limpia, seleccionar `main` o crearla con seguimiento de la rama remota si falta. Si está atrasada, ejecutar `git merge --ff-only --no-autostash --no-overwrite-ignore "$OBJETIVO"`. Si ya coincide, omitir la integración.
+4. Seguir los [controles de validación](#2-validar-y-compilar) y guardar la salida de `node scripts/distribution-manifest.mjs dist` en un archivo nuevo fuera del repositorio. Comparar el [inventario](#3-comparar-las-distribuciones) con la evidencia de la publicación si está disponible. Usar referencias vigentes en cada ejecución.
+5. Confirmar que `HEAD`, `main`, su referencia de seguimiento y la punta remota coinciden y que la copia está limpia. Informar por separado del estado de Git, las pruebas y la correspondencia con Sites. Una fila pendiente de integración puede coexistir con una copia local al día.
 
 ## 1. Identificar el origen y el destino
 
@@ -56,7 +95,7 @@ El bloque protege los inventarios existentes contra sobrescritura. Solo interpre
 2. **Archivos idénticos.** Conservar la versión de Sites. Si la correspondencia con el SHA de GitHub ya está registrada, terminar. En otro caso, verificar la carga sin sesión y pasar directamente al punto 5 para registrar una sola equivalencia sin guardar ni desplegar.
 3. **Diferencias previstas.** Solo con solicitud explícita, validación satisfactoria y una vía comprobada para recuperar la versión activa, sustituir la distribución completa por el contenido validado de `dist/` en el mismo proyecto. Preservar configuración, URL y audiencia pública. Antes de desplegar, cotejar la revisión guardada con el inventario candidato y confirmar que el origen y la versión activa siguen intactos. Si falta evidencia o hay otra operación en curso, detenerse. Anotar el identificador del despliegue al iniciarlo.
 4. Esperar el estado final. Si tuvo éxito, confirmar que la versión y el SHA activos son los de la revisión desplegada. Verificar la URL, la audiencia y la carga sin sesión de la página y sus recursos principales. Si falta una comprobación, informar qué queda pendiente y conservar la evidencia sin dar el evento por confirmado.
-5. Conservar fuera del repositorio y del sitio el inventario, los archivos recuperables o su referencia verificable, el SHA completo de GitHub usado para compilar, el proyecto, la versión y el SHA completo de Sites. Para cada despliegue, incluir su identificador, estado final y hora UTC. No incluir credenciales. Informar de ambas revisiones, resultado, URL y audiencia. Proponer la fila confirmada en un PR documental independiente.
+5. Conservar fuera del repositorio y del sitio el inventario, los archivos recuperables o su referencia verificable, el SHA completo de GitHub usado para compilar, el proyecto, la versión y el SHA completo de Sites. Para cada despliegue, incluir su identificador, estado final y hora UTC. No incluir credenciales. Informar de ambas revisiones, resultado, URL y audiencia. Aplicar el [control de la bitácora](#control-de-la-bitácora). Si falta la fila y no existe un PR para ese evento, proponerla en un PR documental independiente.
 
 ## Fallos y reversión
 
