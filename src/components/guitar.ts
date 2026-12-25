@@ -22,8 +22,13 @@ export function drawGuitar(chord: Position) {
   const barre = chord.barre
   const barreLabel = barre
     ? `Cejilla con el índice en el traste ${barre.fret}, de la ${barre.from}.ª a la 1.ª cuerda. ` : ''
-  const fretCount = Math.max(4, ...notes.map(note => note.fret ?? 0))
-  const frets = Array.from({ length: fretCount }, (_, i) => i + 1)
+  // Above the fifth fret, show a window of the neck with the real fret numbers.
+  const last = Math.max(4, ...notes.map(note => note.fret ?? 0))
+  const fretCount = last === 5 ? 5 : 4
+  const offset = last - fretCount
+  const frets = Array.from({ length: fretCount }, (_, i) => i + offset + 1)
+  neck.classList.toggle('shifted', offset > 0)
+  neck.style.setProperty('--offset', String(offset))
   neck.classList.toggle('five-frets', fretCount === 5)
   neck.classList.toggle('partial-barre', barre?.from === 5)
   neck.setAttribute('aria-label', `${chordLabel(chord)}. ${barreLabel}${notes.map(stringLabel).join('. ')}.`)

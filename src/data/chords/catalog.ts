@@ -1,126 +1,117 @@
-export const roots = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
+// IDs are stable in both spellings. This chromatic order also gives the
+// pitch class of each root (C = 0).
+export const roots = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] as const
 export type Root = (typeof roots)[number]
+export type Spelling = 'flat' | 'sharp'
 export type Finger = 1 | 2 | 3 | 4
+const qualities = ['', 'm', '7'] as const
+type Quality = (typeof qualities)[number]
+export type PositionId = `${Root}${Quality}`
 
 // Read from string 6 (low E) to string 1 (high E).
 // null = omit, 0 = open, [fret, finger] = stopped.
-type Stop = null | 0 | readonly [1 | 2 | 3 | 4 | 5, Finger]
-type Shape = readonly [Stop, Stop, Stop, Stop, Stop, Stop]
-type Chord = {
+type Stop = null | 0 | readonly [number, Finger]
+type Voicing = {
+  shape: readonly [Stop, Stop, Stop, Stop, Stop, Stop]
+  barre?: { fret: number, finger: 1, from: 5 | 6 }
+}
+export type Position = Readonly<Voicing & {
+  id: PositionId
   root: Root
   symbol: string
   name: string
-  shape: Shape
   variant?: string
-  barre?: { fret: 1 | 2 | 3, finger: 1, from: 5 | 6 }
+}>
+
+type Family = Record<Quality, Voicing>
+
+// Movable A and E shapes keep each finger on its string as the barre slides.
+function fifthString(fret: 1 | 2 | 3 | 4 | 6): Family {
+  const barre = { fret, finger: 1, from: 5 } as const
+  const high = fret + 2
+  return {
+    '': { barre, shape: [null, [fret, 1], [high, 2], [high, 3], [high, 4], [fret, 1]] },
+    m: { barre, shape: [null, [fret, 1], [high, 3], [high, 4], [fret + 1, 2], [fret, 1]] },
+    '7': { barre, shape: [null, [fret, 1], [high, 3], [fret, 1], [high, 4], [fret, 1]] },
+  }
 }
 
-const catalog = {
+function sixthString(fret: 1 | 2 | 3 | 4): Family {
+  const barre = { fret, finger: 1, from: 6 } as const
+  const high = fret + 2
+  return {
+    '': { barre, shape: [[fret, 1], [high, 3], [high, 4], [fret + 1, 2], [fret, 1], [fret, 1]] },
+    m: { barre, shape: [[fret, 1], [high, 3], [high, 4], [fret, 1], [fret, 1], [fret, 1]] },
+    '7': { barre, shape: [[fret, 1], [high, 3], [fret, 1], [fret + 1, 2], [fret, 1], [fret, 1]] },
+  }
+}
+
+const catalog: Record<Root, Family> = {
   C: {
-    root: 'C', symbol: 'C', name: 'Do mayor',
-    shape: [null, [3, 3], [2, 2], 0, [1, 1], 0],
+    '': { shape: [null, [3, 3], [2, 2], 0, [1, 1], 0] },
+    m: fifthString(3).m,
+    '7': { shape: [null, [3, 3], [2, 2], [3, 4], [1, 1], 0] },
   },
-  Cm: {
-    root: 'C', symbol: 'Cm', name: 'Do menor',
-    barre: { fret: 3, finger: 1, from: 5 },
-    shape: [null, [3, 1], [5, 3], [5, 4], [4, 2], [3, 1]],
-  },
-  C7: {
-    root: 'C', symbol: 'C7', name: 'Do séptima',
-    shape: [null, [3, 3], [2, 2], [3, 4], [1, 1], 0],
-  },
+  Db: fifthString(4),
   D: {
-    root: 'D', symbol: 'D', name: 'Re mayor',
-    shape: [null, null, 0, [2, 1], [3, 3], [2, 2]],
+    '': { shape: [null, null, 0, [2, 1], [3, 3], [2, 2]] },
+    m: { shape: [null, null, 0, [2, 2], [3, 3], [1, 1]] },
+    '7': { shape: [null, null, 0, [2, 2], [1, 1], [2, 3]] },
   },
-  Dm: {
-    root: 'D', symbol: 'Dm', name: 'Re menor',
-    shape: [null, null, 0, [2, 2], [3, 3], [1, 1]],
-  },
-  D7: {
-    root: 'D', symbol: 'D7', name: 'Re séptima',
-    shape: [null, null, 0, [2, 2], [1, 1], [2, 3]],
-  },
+  Eb: fifthString(6),
   E: {
-    root: 'E', symbol: 'E', name: 'Mi mayor',
-    shape: [0, [2, 2], [2, 3], [1, 1], 0, 0],
+    '': { shape: [0, [2, 2], [2, 3], [1, 1], 0, 0] },
+    m: { shape: [0, [2, 2], [2, 3], 0, 0, 0] },
+    '7': { shape: [0, [2, 2], 0, [1, 1], 0, 0] },
   },
-  Em: {
-    root: 'E', symbol: 'Em', name: 'Mi menor',
-    shape: [0, [2, 2], [2, 3], 0, 0, 0],
-  },
-  E7: {
-    root: 'E', symbol: 'E7', name: 'Mi séptima',
-    shape: [0, [2, 2], 0, [1, 1], 0, 0],
-  },
-  F: {
-    root: 'F', symbol: 'F', name: 'Fa mayor',
-    barre: { fret: 1, finger: 1, from: 6 },
-    shape: [[1, 1], [3, 3], [3, 4], [2, 2], [1, 1], [1, 1]],
-  },
-  Fm: {
-    root: 'F', symbol: 'Fm', name: 'Fa menor',
-    barre: { fret: 1, finger: 1, from: 6 },
-    shape: [[1, 1], [3, 3], [3, 4], [1, 1], [1, 1], [1, 1]],
-  },
-  F7: {
-    root: 'F', symbol: 'F7', name: 'Fa séptima',
-    barre: { fret: 1, finger: 1, from: 6 },
-    shape: [[1, 1], [3, 3], [1, 1], [2, 2], [1, 1], [1, 1]],
-  },
+  F: sixthString(1),
+  Gb: sixthString(2),
   G: {
-    root: 'G', symbol: 'G', name: 'Sol mayor',
-    shape: [[3, 2], [2, 1], 0, 0, 0, [3, 3]],
+    '': { shape: [[3, 2], [2, 1], 0, 0, 0, [3, 3]] },
+    m: sixthString(3).m,
+    '7': { shape: [[3, 3], [2, 2], 0, 0, 0, [1, 1]] },
   },
-  Gm: {
-    root: 'G', symbol: 'Gm', name: 'Sol menor',
-    barre: { fret: 3, finger: 1, from: 6 },
-    shape: [[3, 1], [5, 3], [5, 4], [3, 1], [3, 1], [3, 1]],
-  },
-  G7: {
-    root: 'G', symbol: 'G7', name: 'Sol séptima',
-    shape: [[3, 3], [2, 2], 0, 0, 0, [1, 1]],
-  },
+  Ab: sixthString(4),
   A: {
-    root: 'A', symbol: 'A', name: 'La mayor',
-    shape: [null, 0, [2, 1], [2, 2], [2, 3], 0],
+    '': { shape: [null, 0, [2, 1], [2, 2], [2, 3], 0] },
+    m: { shape: [null, 0, [2, 2], [2, 3], [1, 1], 0] },
+    '7': { shape: [null, 0, [2, 1], 0, [2, 2], 0] },
   },
-  Am: {
-    root: 'A', symbol: 'Am', name: 'La menor',
-    shape: [null, 0, [2, 2], [2, 3], [1, 1], 0],
-  },
-  A7: {
-    root: 'A', symbol: 'A7', name: 'La séptima',
-    shape: [null, 0, [2, 1], 0, [2, 2], 0],
-  },
-  B: {
-    root: 'B', symbol: 'B', name: 'Si mayor',
-    barre: { fret: 2, finger: 1, from: 5 },
-    shape: [null, [2, 1], [4, 2], [4, 3], [4, 4], [2, 1]],
-  },
-  Bm: {
-    root: 'B', symbol: 'Bm', name: 'Si menor',
-    barre: { fret: 2, finger: 1, from: 5 },
-    shape: [null, [2, 1], [4, 3], [4, 4], [3, 2], [2, 1]],
-  },
-  B7: {
-    root: 'B', symbol: 'B7', name: 'Si séptima',
-    barre: { fret: 2, finger: 1, from: 5 },
-    shape: [null, [2, 1], [4, 3], [2, 1], [4, 4], [2, 1]],
-  },
-} as const satisfies Record<string, Chord>
+  Bb: fifthString(1),
+  B: fifthString(2),
+}
 
-export type PositionId = keyof typeof catalog
-export type Position = Readonly<Chord & { id: PositionId }>
+const sharps: Partial<Record<Root, string>> = { Db: 'C♯', Eb: 'D♯', Gb: 'F♯', Ab: 'G♯', Bb: 'A♯' }
+const names = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' }
+const qualityNames = { '': 'mayor', m: 'menor', '7': 'séptima' }
+export let spelling: Spelling = 'flat'
 
-export const positions = (Object.keys(catalog) as PositionId[]).map(
-  (id): Position => ({ id, ...catalog[id] }),
-)
+export function solfege(pitch: string) {
+  return names[pitch[0] as keyof typeof names] + pitch.slice(1)
+}
 
-export function position(id: PositionId): Position {
-  return { ...catalog[id], id }
+export function rootSymbol(root: Root, mode: Spelling = spelling) {
+  return mode === 'sharp' ? sharps[root] ?? root : root.replace('b', '♭')
+}
+
+export function position(id: PositionId, mode: Spelling = spelling): Position {
+  const quality = id.endsWith('m') ? 'm' : id.endsWith('7') ? '7' : ''
+  const root = id.slice(0, id.length - quality.length) as Root
+  const symbol = rootSymbol(root, mode)
+  return {
+    id, root, ...catalog[root][quality],
+    symbol: symbol + quality,
+    name: `${solfege(symbol)} ${qualityNames[quality]}`,
+  }
 }
 
 export function family(root: Root) {
-  return positions.filter(item => item.root === root)
+  return qualities.map(quality => position(`${root}${quality}`))
+}
+
+export let positions = roots.flatMap(family)
+
+export function setSpelling(mode: Spelling) {
+  spelling = mode
+  positions = roots.flatMap(family)
 }

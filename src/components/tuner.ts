@@ -1,6 +1,7 @@
+import { solfege } from '../data/chords/catalog.ts'
 import type { Player } from '../lib/audio/player.ts'
 import { TuningLoop } from '../lib/audio/tuning-loop.ts'
-import { openFrequency, openString, solfege, strings, type StringNumber } from '../lib/music/strings.ts'
+import { openFrequency, openString, strings, type StringNumber } from '../lib/music/strings.ts'
 import { element } from './ui.ts'
 
 export function bindTuner(player: Player) {
@@ -19,7 +20,7 @@ export function bindTuner(player: Player) {
 
   const buttons = strings.map((number, index) => {
     const { pitch, octave } = openString(number)
-    const name = solfege[pitch]
+    const name = solfege(pitch)
     const button = document.createElement('button')
     button.dataset.string = String(number)
     button.innerHTML = `<span class="tuner-key"><b>${pitch}</b> ${name}</span>
@@ -52,7 +53,7 @@ export function bindTuner(player: Player) {
       return
     }
     const { pitch, octave } = openString(number)
-    const name = solfege[pitch] + (number === 6 ? ' grave' : number === 1 ? ' agudo' : '')
+    const name = solfege(pitch) + (number === 6 ? ' grave' : number === 1 ? ' agudo' : '')
     const hz = frequency.format(openFrequency(number))
     readout.innerHTML = `<b>${pitch}${octave} · ${name}</b> <span>${number}.ª cuerda · ${hz} Hz</span>`
   }

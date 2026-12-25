@@ -19,10 +19,17 @@ La primera posición, Am, prepara cinco grabaciones que suman 297 520 bytes en O
 
 - Para preparar las copias M4A se decodificó el Ogg a PCM mono de 48 kHz y se guardó temporalmente en WAV de 16 bits. La conversión se realizó con `afconvert -f m4af -d aac -b 80000 entrada.wav salida.m4a` en macOS.
 - Se midió la fundamental de cada nota con una ventana de Hann sobre la región sostenida y una transformada de Fourier cerca de su frecuencia esperada. La referencia es A4 a 440 Hz. `src/lib/audio/samples.ts` conserva los pequeños desvíos observados en cents. Se corrigen con la tasa de reproducción de cada voz, conservando el archivo original.
-- Ocho combinaciones del catálogo carecen de una grabación propia. Se usa la toma más cercana de la misma cuerda y se multiplica su tasa corregida por `2 ** ((trasteDestino - trasteGrabado) / 12)`. El ajuste se aplica a cada voz para que la muestra en caché conserve su afinación de origen.
-- Al decodificar se detecta el ataque y se conservan hasta 2 ms previos. El ajuste de nivel toma los primeros 300 ms de la nota y limita la ganancia según su pico. Un compresor en la salida conjunta controla los transitorios.
-- El rasgueo programado separa los ataques 7 ms. En un acorde de seis cuerdas transcurren 35 ms entre el primer ataque y el último. El arpegio los separa 460 ms. Para el gesto manual se tienen en cuenta los tiempos y la dirección del puntero, interpolando las cuerdas que haya cruzado entre eventos.
+- De las 43 combinaciones del catálogo, 23 carecen de una grabación propia. Se usa la toma más cercana de la misma cuerda y se multiplica su tasa corregida por `2 ** ((trasteDestino - trasteGrabado) / 12)`. El ajuste se aplica a cada voz para que la muestra en caché conserve su afinación de origen.
+- Al decodificar se detecta el ataque y se conservan hasta 2 ms previos. El ajuste de nivel toma los primeros 300 ms de la nota y limita la ganancia según su pico. En Explorar, un compresor en la salida conjunta controla los transitorios.
+- El rasgueo programado separa los ataques 7 ms. En un acorde de seis cuerdas transcurren 35 ms entre el primer ataque y el último. En Explorar, el arpegio los separa 460 ms. Para el gesto manual se tienen en cuenta los tiempos y la dirección del puntero, interpolando las cuerdas que haya cruzado entre eventos.
 - El contexto de reproducción se crea por interacción. Un cambio de posición invalida las cargas anteriores, cancela los indicadores pendientes y desvanece las voces activas. La salida queda en silencio al ocultar la página.
+
+## Progresiones
+
+Crear comparte el banco de guitarra y el contexto de audio de Explorar. La reproducción y las exportaciones usan la misma secuencia de ataques. El rasgueo mantiene los 7 ms entre cuerdas. El arpegio asciende desde el bajo con ataques equidistantes dentro de la duración de cada acorde. Las cuerdas se apagan al cambiar de posición.
+
+- **WAV.** Se renderiza una vuelta de audio mono PCM de 16 bits a 48 kHz. El procesamiento por bloques limita la memoria temporal. El corte se hace entre acordes y se redondean los tiempos acumulados para mantener la duración total.
+- **MIDI.** Un archivo de formato 0 incluye una pista, compás de 4/4, tempo, programa de guitarra de nailon y eventos de inicio y fin de cada nota a 960 pulsos por negra. El instrumento del reproductor determina el timbre.
 
 ## Práctica y metrónomo
 

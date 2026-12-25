@@ -6,19 +6,34 @@ import { positions, position } from '../src/data/chords/catalog.ts'
 import { sounding, stringAt } from '../src/lib/music/strings.ts'
 import { prepareSample, recordedSample, Samples } from '../src/lib/audio/samples.ts'
 
-test('28 string and fret combinations map to the nearest nylon recordings', () => {
+test('43 string and fret combinations map to the nearest nylon recordings', () => {
   const shifts = {
+    's6-f2': ['s6-f1', 1],
+    's6-f4': ['s6-f3', 1],
+    's5-f1': ['s5-f0', 1],
+    's5-f4': ['s5-f3', 1],
     's5-f5': ['s5-f3', 2],
+    's5-f6': ['s5-f3', 3],
     's4-f1': ['s4-f0', 1],
     's4-f4': ['s4-f3', 1],
     's4-f5': ['s4-f3', 2],
+    's4-f6': ['s4-f3', 3],
+    's4-f8': ['s4-f3', 5],
     's3-f3': ['s3-f2', 1],
     's3-f4': ['s3-f2', 2],
     's3-f5': ['s3-f2', 3],
+    's3-f6': ['s3-f2', 4],
+    's3-f8': ['s3-f2', 6],
     's2-f4': ['s2-f3', 1],
+    's2-f5': ['s2-f3', 2],
+    's2-f6': ['s2-f3', 3],
+    's2-f7': ['s2-f3', 4],
+    's2-f8': ['s2-f3', 5],
+    's1-f4': ['s1-f3', 1],
+    's1-f6': ['s1-f3', 3],
   }
   const notes = positions.flatMap(sounding)
-  assert.equal(new Set(notes.map(note => note.sample)).size, 28)
+  assert.equal(new Set(notes.map(note => note.sample)).size, 43)
   for (const note of notes) {
     const [key, semitones] = shifts[note.sample] ?? [note.sample, 0]
     assert.deepEqual(recordedSample(note), { key, ratio: 2 ** (semitones / 12) }, note.sample)

@@ -1,8 +1,21 @@
 # Guitar Chords
 
-Diccionario visual de acordes para guitarra clásica con tablatura, comparación de posiciones, metrónomo y afinador de oído. Funciona en el navegador, sin registro ni acceso al micrófono.
+Diccionario visual de acordes para guitarra clásica y editor de progresiones con tablatura, comparación de posiciones, metrónomo y afinador de oído. Funciona en el navegador, sin registro ni acceso al micrófono.
 
-Abre en **Am · La menor**, en silencio y con la tablatura visible. Elige una de las siete notas naturales y luego su acorde mayor, menor o de séptima dominante. El catálogo reúne 21 posiciones abiertas o con cejilla de cinco o seis cuerdas.
+Abre en **Am · La menor**, en silencio y con la tablatura visible. En **Explorar**, elige una de las doce raíces y luego su acorde mayor, menor o de séptima dominante. El catálogo reúne 36 posiciones. Los botones **♭** y **♯** cambian el cifrado y la escritura de las notas. La digitación y la altura se conservan.
+
+## Para crear
+
+En **Crear** (`#crear`), escribe un cifrado y pulsa **Escuchar**. Para probar un cambio, sustituye Am por A7 en el segundo compás y escucha la llegada a Dm.
+
+```text
+C | Am | Dm G7 | C
+```
+
+- Una barra vertical o un salto de línea separa compases de 4/4. Los espacios reparten cada compás entre uno y cuatro acordes. En el ejemplo, Dm y G7 duran dos pulsos cada uno. El límite es de 64 compases.
+- Se admiten `Db`, `D♭`, `C#` y `C♯`, entre otras grafías del catálogo. El selector de enarmonía reescribe el cifrado. Los botones del editor insertan los signos en el cursor.
+- Elige **Rasgueo** o **Arpegio** y entre 40 y 180 BPM. **Repetir** activa o desactiva el bucle. Cambiar los acordes, la interpretación o el tempo detiene la reproducción.
+- Escribe un título y autor opcionales. Descarga una vuelta en WAV, el cifrado con diagramas en PDF o las notas con tempo en MIDI. El navegador genera los archivos en el dispositivo. El texto se conserva al alternar secciones y se pierde al recargar o cerrar la página.
 
 ## Para practicar
 
@@ -43,9 +56,11 @@ El sitio usa TypeScript, HTML, CSS, SVG y Web Audio. Vite compila los archivos y
 | --- | --- |
 | `src/data/chords/` | Catálogo, digitaciones y cambios de acorde sugeridos |
 | `src/lib/music/` | Afinación, notas, orden de cuerdas y secuencias |
+| `src/lib/music/song.ts` | Lectura del cifrado y cambio de enarmonía |
+| `src/lib/chart.ts` y `src/lib/chart/` | PDF de compases y diagramas |
 | `src/lib/practice.ts` | Nota explorada, posición confirmada y comparación |
-| `src/lib/audio/` | Carga y afinación de muestras, reproducción, repetición y cancelación |
-| `src/components/` | Selector, guitarra, afinador, gestos, tablatura, práctica en bucle y explicación del acorde |
+| `src/lib/audio/` | Muestras, reproducción y exportación a WAV y MIDI |
+| `src/components/` | Editor, selector, guitarra, afinador, gestos, tablatura, práctica en bucle y explicación del acorde |
 | `src/styles/` | Estilos adaptables, veta de cedro y roseta |
 | `src/main.ts` | Coordinación de la interfaz, el estado y el sonido |
 | `public/assets/audio/nylon/` | Grabaciones locales de guitarra clásica |

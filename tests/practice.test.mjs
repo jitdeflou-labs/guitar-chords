@@ -48,13 +48,13 @@ test('compare, collapse, change, reopen and return to a single chord', () => {
   assert.deepEqual(state.columns, ['C'])
 })
 
-test('all 21 positions fit in a comparison without duplicates', () => {
+test('all 36 positions fit in a comparison without duplicates', () => {
   const state = new Practice()
   state.toggleComparison()
   for (const item of positions) state.select(item.id)
-  assert.equal(state.columns.length, 21)
+  assert.equal(state.columns.length, 36)
   state.select('F')
-  assert.equal(state.columns.length, 21)
+  assert.equal(state.columns.length, 36)
   state.remove('F')
   assert.equal(state.active, 'Fm')
   state.remove('C')

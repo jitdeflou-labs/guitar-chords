@@ -1,7 +1,7 @@
 import type { Position, PositionId } from '../../data/chords/catalog.ts'
 import { sounding, type PlayedString, type StringNumber } from '../music/strings.ts'
 import type { PerformanceMode, Stroke } from '../music/performance.ts'
-import { Samples, type Sample } from './samples.ts'
+import { audioContext, sampleBank, type Sample } from './samples.ts'
 import { PracticeLoop, type LoopControls } from './practice-loop.ts'
 import { isInBackground } from './page.ts'
 
@@ -15,7 +15,7 @@ type PlayerEvents = {
 
 export class Player {
   private events: PlayerEvents
-  private samples = new Samples()
+  private samples = sampleBank()
   private context?: AudioContext
   private output?: DynamicsCompressorNode
   private voices = new Map<StringNumber, Voice>()
@@ -40,7 +40,7 @@ export class Player {
   unlock() {
     try {
       if (!this.context) {
-        this.context = new AudioContext({ latencyHint: 'interactive' })
+        this.context = audioContext()
         const limiter = this.context.createDynamicsCompressor()
         limiter.threshold.value = -5
         limiter.knee.value = 4

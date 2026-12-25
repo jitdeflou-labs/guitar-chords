@@ -95,3 +95,16 @@ export class Samples {
     throw new Error(`Cannot load ${key}`)
   }
 }
+
+// Explorar and Crear live on the same page. Keep a single decoder cache and
+// unlock one playback context from the first user gesture in either view.
+let bank: Samples | undefined
+let context: AudioContext | undefined
+
+export function sampleBank() {
+  return bank ??= new Samples()
+}
+
+export function audioContext() {
+  return context ??= new AudioContext({ latencyHint: 'interactive' })
+}
