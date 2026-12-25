@@ -10,9 +10,22 @@ GitHub conserva el código fuente. ChatGPT y Codex pueden iniciar un cambio. Cua
 | --- | --- | --- |
 | «Desarrolla el cambio y prepara el PR» | ChatGPT o Codex | Rama desde `main`, validación y PR abierto para revisión. Terminar antes de integrar o publicar. |
 | «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Verificar e integrar ese PR, publicar desde `main` si corresponde y verificar el sitio. Integrar el PR de la bitácora solo si añade la fila confirmada de ese evento y nada más. |
-| «Sincroniza Guitar Chords» | Codex local | Actualizar la copia local de `main` por avance rápido, validar y comunicar el estado. Mantener GitHub y Sites intactos. |
+| «Sincroniza Guitar Chords» | Codex local | Ejecutar el [paso cero](#paso-cero) antes de actualizar `main` por avance rápido. Validar y comunicar el estado. Mantener GitHub y Sites intactos. |
 
 Seguir el [flujo de colaboración](docs/deployment.md#flujo-de-colaboración). Ejecutar solo el alcance solicitado. Si falta acceso, informar del paso pendiente y compartir las referencias disponibles. Nunca compartir credenciales.
+
+## Paso cero
+
+En cada sincronización local, incluso si la copia parece al día, verificar primero que el remoto corresponde a `jitdeflou-labs/guitar-chords`. Desde la raíz, sustituir `origin` por el nombre verificado si difiere. Antes de cambiar de rama o de actualizar archivos, obtener la punta de `origin/main` y leer ambos documentos de ese mismo commit.
+
+```sh
+git fetch --no-prune --no-tags origin refs/heads/main:refs/remotes/origin/main &&
+OBJETIVO=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}') &&
+git show "${OBJETIVO}:AGENTS.md" &&
+git show "${OBJETIVO}:docs/deployment.md"
+```
+
+Si falla algún comando, detener la sincronización. No recurrir a instrucciones en caché. Seguir la sección [Sincronización local](docs/deployment.md#sincronización-local) de la revisión leída, dentro del alcance autorizado. Si hay un conflicto de instrucciones o cambia el objetivo, detenerse antes de modificar la copia e informar del motivo.
 
 ## Cambios y revisión
 

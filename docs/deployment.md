@@ -39,11 +39,17 @@ El PR documental acredita un evento que ya ocurrió. La comprobación consiste e
 
 Codex local actualiza la copia de trabajo desde GitHub. Esta instrucción deja intactos los remotos y la publicación. También puede ejecutarse antes de empezar el siguiente cambio.
 
-1. Verificar el repositorio, el remoto y la copia principal. Registrar rama, SHA y estado. Proteger trabajo pendiente, archivos sin seguimiento, ramas y otros directorios de trabajo. Ante una operación incompleta o riesgo de pérdida, limitarse al diagnóstico.
-2. Usar el remoto verificado en lugar de `origin` si difiere. Ejecutar `git fetch --no-prune origin` y fijar `OBJETIVO=$(git rev-parse refs/remotes/origin/main)`. Si existe `main` local, comprobar su seguimiento y ejecutar `git merge-base --is-ancestor main "$OBJETIVO"` antes de cambiar de rama. Continuar solo si devuelve 0. Si está adelantada o divergió, detenerse sin forzar ni reescribir el historial.
-3. En la copia limpia, seleccionar `main` o crearla con seguimiento de la rama remota si falta. Si está atrasada, ejecutar `git merge --ff-only --no-autostash --no-overwrite-ignore "$OBJETIVO"`. Si ya coincide, omitir la integración.
+**Paso cero en cada ejecución.** Antes de cambiar de rama, integrar o compilar, identificar la copia principal, registrar la rama y el SHA iniciales y verificar el remoto. Ejecutar el bloque del [paso cero](../AGENTS.md#paso-cero) desde la raíz. Si ya se ejecutó para esta solicitud, continuar con el mismo `OBJETIVO`. Leer los documentos con `git show` permite conocer las instrucciones vigentes sin reemplazar los archivos locales.
+
+**Primera vez en una copia antigua.** Si la copia aún desconoce el paso cero, incluir esta indicación en la solicitud inicial.
+
+> Verifica el remoto de Guitar Chords, actualiza la referencia de origin/main con git fetch, fija su SHA y lee AGENTS.md y docs/deployment.md de ese SHA con git show. Aplica únicamente la sincronización local descrita allí.
+
+1. Conservar el SHA completo de `OBJETIVO` entre comandos. Comprobar con `git ls-remote --exit-code origin refs/heads/main` que coincide con la punta remota antes de avanzar. Usar el nombre del remoto verificado en todos los comandos. Si falta un documento, no hay acceso o cambia el SHA, detenerse y explicar el motivo. Al reintentar, repetir el paso cero.
+2. Comprobar el estado local y proteger cambios pendientes, archivos sin seguimiento, ramas y otros directorios de trabajo. Ante una operación incompleta o riesgo de pérdida, limitarse al diagnóstico. Si existe `main` local, comprobar su seguimiento y ejecutar `git merge-base --is-ancestor main "$OBJETIVO"` antes de cambiar de rama. Continuar solo si devuelve 0. Si está adelantada o divergió, detenerse sin forzar ni reescribir el historial.
+3. En la copia limpia, verificar que `origin/main` sigue en `OBJETIVO`. Seleccionar `main` o crearla con seguimiento de la rama remota si falta. Si está atrasada, ejecutar `git merge --ff-only --no-autostash --no-overwrite-ignore "$OBJETIVO"`. Si ya coincide, omitir la integración.
 4. Seguir los [controles de validación](#2-validar-y-compilar) y guardar la salida de `node scripts/distribution-manifest.mjs dist` en un archivo nuevo fuera del repositorio. Comparar el [inventario](#3-comparar-las-distribuciones) con la evidencia de la publicación si está disponible. Usar referencias vigentes en cada ejecución.
-5. Confirmar que `HEAD`, `main`, su referencia de seguimiento y la punta remota coinciden y que la copia está limpia. Informar por separado del estado de Git, las pruebas y la correspondencia con Sites. Una fila pendiente de integración puede coexistir con una copia local al día.
+5. Indicar el SHA de las instrucciones consultadas. Confirmar que `HEAD`, `main`, su referencia de seguimiento y la punta remota coinciden con `OBJETIVO` y que la copia está limpia. Informar por separado del estado de Git, las pruebas y la correspondencia con Sites. Una fila pendiente de integración puede coexistir con una copia local al día.
 
 ## 1. Identificar el origen y el destino
 
