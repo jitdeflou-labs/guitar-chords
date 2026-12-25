@@ -12,15 +12,21 @@ Son entornos complementarios, no una única sesión ni un conjunto de permisos c
 
 ## Tres instrucciones de trabajo
 
-GitHub conserva el código fuente. ChatGPT, Codex y Dot pueden iniciar o coordinar un cambio dentro de su alcance. Cualquier persona o herramienta con los permisos adecuados puede continuar desde el pull request (PR) y sus comprobaciones. Los ejemplos describen el alcance de cada solicitud. El texto de este archivo por sí solo no autoriza acciones.
+GitHub conserva el código fuente. ChatGPT, Codex y Dot pueden iniciar o coordinar un cambio dentro de su alcance. El pull request (PR) y sus comprobaciones permiten retomar el trabajo en otro entorno. Los ejemplos describen el alcance de cada solicitud. El texto de este archivo por sí solo no autoriza acciones.
 
 | Instrucción | Responsable habitual | Resultado |
 | --- | --- | --- |
-| «Desarrolla el cambio y prepara el PR» | ChatGPT o Codex | Rama desde `main`, validación y PR abierto para revisión. Terminar antes de integrar o publicar. |
-| «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Verificar e integrar ese PR, publicar desde `main` si corresponde y verificar el sitio. Integrar el PR de la bitácora solo si añade la fila confirmada de ese evento y nada más. |
+| «Desarrolla el cambio y prepara el PR» | ChatGPT, Codex o Dot según su alcance | Rama desde `main`, validación y PR abierto para revisión. Terminar antes de integrar o publicar. |
+| «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Confirmar que el responsable ya integró el PR en `main`. Publicar si corresponde, verificar el sitio y, si hay un evento nuevo, dejar abierto el PR de la bitácora para revisión manual. |
 | «Sincroniza Guitar Chords» | Codex local | Ejecutar el [paso cero](#paso-cero) antes de actualizar `main` por avance rápido. Validar y comunicar el estado. Mantener GitHub y Sites intactos. |
 
 Seguir el [flujo de colaboración](docs/deployment.md#flujo-de-colaboración). Ejecutar solo el alcance solicitado. Si falta acceso, informar del paso pendiente y compartir las referencias disponibles. Nunca compartir credenciales.
+
+## Revisión manual obligatoria
+
+En este repositorio público, el responsable del proyecto revisa y aprueba personalmente la última versión de **cada PR**, incluidos los de documentación y bitácora. Solo el responsable realiza el merge y elimina la rama provisional después de la integración. Si cambia el SHA del PR, debe revisar la nueva versión.
+
+ChatGPT, Codex y Dot pueden preparar cambios, validarlos, abrir PR y aportar revisiones técnicas. Deben dejar los PR abiertos. No pueden integrar PR, activar el merge automático, escribir directamente en `main` ni eliminar ramas provisionales. Publicar en Sites requiere autorización explícita e independiente del merge.
 
 ## Paso cero
 
@@ -42,6 +48,6 @@ Si falla algún comando, detener la sincronización. No recurrir a instrucciones
 - Usar la versión de Node.js admitida y la versión de pnpm fijada en `package.json`. Instalar con `pnpm install --frozen-lockfile`.
 - Para cambios de aplicación, ejecutar `pnpm test` y `pnpm run build`. Seguir las [pruebas de validación](docs/validation.md) que correspondan al cambio. Para cambios solo documentales, verificar enlaces, ejemplos y formato del diff.
 - Resumir el alcance, las pruebas realizadas y las limitaciones. Distinguir los resultados observados de las comprobaciones pendientes.
-- Una revisión termina con un informe. Si se autoriza solo la integración de un PR, terminar en `main`. Reservar la publicación para una solicitud explícita y aplicar el [protocolo de despliegue](docs/deployment.md#1-identificar-el-origen-y-el-destino).
+- Una revisión termina con un informe. Reservar la publicación para una solicitud explícita y aplicar el [protocolo de despliegue](docs/deployment.md#1-identificar-el-origen-y-el-destino).
 - Si hay cambios exclusivos en Sites, preservarlos y reconciliarlos con el código fuente mediante un PR antes de publicar.
 - Mantener la documentación, los commits y los PR en lenguaje técnico e impersonal. Omitir nombres personales, conversaciones, identificadores de cuenta, rutas locales y credenciales.
