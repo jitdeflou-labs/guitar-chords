@@ -11,38 +11,61 @@ La afinación estándar de la sexta cuerda a la primera es E2, A2, D3, G3, B3 y 
 | C · Do mayor | Abierta | `x32010` | `-32-1-` |
 | Cm · Do menor | Cejilla en el traste 3 | `x35543` | `-13421` |
 | C7 · Do séptima | Abierta | `x32310` | `-3241-` |
+| D♭ · Re♭ mayor | Cejilla en el traste 4 | `x46664` | `-12341` |
+| D♭m · Re♭ menor | Cejilla en el traste 4 | `x46654` | `-13421` |
+| D♭7 · Re♭ séptima | Cejilla en el traste 4 | `x46464` | `-13141` |
 | D · Re mayor | Abierta | `xx0232` | `---132` |
 | Dm · Re menor | Abierta | `xx0231` | `---231` |
 | D7 · Re séptima | Abierta | `xx0212` | `---213` |
+| E♭ · Mi♭ mayor | Cejilla en el traste 6 | `x68886` | `-12341` |
+| E♭m · Mi♭ menor | Cejilla en el traste 6 | `x68876` | `-13421` |
+| E♭7 · Mi♭ séptima | Cejilla en el traste 6 | `x68686` | `-13141` |
 | E · Mi mayor | Abierta | `022100` | `-231--` |
 | Em · Mi menor | Abierta | `022000` | `-23---` |
 | E7 · Mi séptima | Abierta | `020100` | `-2-1--` |
 | F · Fa mayor | Cejilla en el traste 1 | `133211` | `134211` |
 | Fm · Fa menor | Cejilla en el traste 1 | `133111` | `134111` |
 | F7 · Fa séptima | Cejilla en el traste 1 | `131211` | `131211` |
+| G♭ · Sol♭ mayor | Cejilla en el traste 2 | `244322` | `134211` |
+| G♭m · Sol♭ menor | Cejilla en el traste 2 | `244222` | `134111` |
+| G♭7 · Sol♭ séptima | Cejilla en el traste 2 | `242322` | `131211` |
 | G · Sol mayor | Abierta | `320003` | `21---3` |
 | Gm · Sol menor | Cejilla en el traste 3 | `355333` | `134111` |
 | G7 · Sol séptima | Abierta | `320001` | `32---1` |
+| A♭ · La♭ mayor | Cejilla en el traste 4 | `466544` | `134211` |
+| A♭m · La♭ menor | Cejilla en el traste 4 | `466444` | `134111` |
+| A♭7 · La♭ séptima | Cejilla en el traste 4 | `464544` | `131211` |
 | A · La mayor | Abierta | `x02220` | `--123-` |
 | Am · La menor | Abierta | `x02210` | `--231-` |
 | A7 · La séptima | Abierta | `x02020` | `--1-2-` |
+| B♭ · Si♭ mayor | Cejilla en el traste 1 | `x13331` | `-12341` |
+| B♭m · Si♭ menor | Cejilla en el traste 1 | `x13321` | `-13421` |
+| B♭7 · Si♭ séptima | Cejilla en el traste 1 | `x13131` | `-13141` |
 | B · Si mayor | Cejilla en el traste 2 | `x24442` | `-12341` |
 | Bm · Si menor | Cejilla en el traste 2 | `x24432` | `-13421` |
 | B7 · Si séptima | Cejilla en el traste 2 | `x24242` | `-13141` |
 
-Estas digitaciones son las que enseña la aplicación. Hay otras formas válidas de tocar cada acorde. En Cm, B, Bm y B7 el índice abarca de la quinta cuerda a la primera. En F, Fm, F7 y Gm abarca las seis. En cada cuerda suena el traste más alto que se pisa.
+Estas digitaciones son las que enseña la aplicación. Hay otras formas válidas de tocar cada acorde. La cejilla va de la quinta a la primera cuerda en Cm y las familias de Re♭, Mi♭, Si♭ y Si. Abarca las seis en Gm y las familias de Fa, Sol♭ y La♭. En cada cuerda suena el traste más alto que se pisa.
 
 La cifra 7 indica una séptima dominante. La posición abierta de C7 omite la quinta del acorde (Sol). Los nombres de las notas siguen la escritura de cada acorde. Por ejemplo, la segunda cuerda en el cuarto traste da Mi♭ en Cm y Re♯ en B.
+
+**Enarmonía.** Las cinco raíces alteradas se pueden mostrar como Do♯, Re♯, Fa♯, Sol♯ y La♯. El botón cambia los nombres de las notas por grado, incluida la tercera de Sol♭ menor (Si♭♭) frente a la de Fa♯ menor (La). Ambas grafías conservan la misma posición, muestras, trastes y notas MIDI.
+
+## Crear
+
+La página de [creación de progresiones](../README.md#para-crear) acepta una mezcla de bemoles y sostenidos. Al pulsar **♭** o **♯** se unifica la escritura sin cambiar la interpretación. El editor indica el número de compás cuando detecta un error e impide reproducir o descargar una versión incompleta. Una barra al inicio o al final de una línea es opcional. Las líneas en blanco se ignoran.
+
+Los cuatro pulsos se dividen en partes iguales dentro de cada compás. Tres acordes ocupan un tercio de compás cada uno. La vista numerada sigue el acorde activo. Cambiar de sección conserva el texto y la comparación, y detiene el audio. El PDF muestra cada posición una vez y reúne sus nombres si el cifrado usa dos enarmonías. Las [exportaciones de sonido y notas](audio.md#progresiones) siguen los mismos ataques que la escucha.
 
 ## Decisiones de interacción
 
 **Elección de posición.** Al elegir una nota aparecen sus tres acordes. La posición confirmada se conserva hasta seleccionar uno de ellos. Pulsar otra vez una posición activa conserva el silencio. Para repetir el sonido se usa el control de escucha.
 
-**Guitarra vertical.** El mástil comienza en la cejuela y muestra cuatro trastes, o cinco en Cm y Gm. Las cuerdas de la caja mantienen el mismo orden con mayor separación para tocar. Su zona táctil termina en el borde de la madera, por encima de **Escuchar** y **Arpegio**. Los indicadores de dedo, el grosor de la cuerda y el contraste de la tablatura permiten seguir una nota. La textura de cedro se concentra en la caja. El fondo marfil y las marcas en tinta oscura favorecen la lectura.
+**Guitarra vertical.** El mástil muestra cuatro trastes, o cinco en Cm y Gm. En Re♭ y La♭ se ven los trastes 3 a 6 y en Mi♭, del 5 al 8. La cejuela solo se dibuja si se ve el primer traste. Las cuerdas de la caja mantienen el mismo orden con mayor separación para tocar. Su zona táctil termina en el borde de la madera, por encima de **Escuchar** y **Arpegio**. Los indicadores de dedo, el grosor de la cuerda y el contraste de la tablatura permiten seguir una nota. La textura de cedro se concentra en la caja. El fondo marfil y las marcas en tinta oscura favorecen la lectura.
 
 **Escucha.** Un toque aislado conserva la explicación de esa cuerda hasta la siguiente acción musical. Una cuerda omitida muestra una explicación y permanece en silencio. Un barrido horizontal recorre las cuerdas en la dirección del gesto y salta las omitidas. El desplazamiento vertical y el zoom por pellizco quedan a cargo del navegador. El botón Escuchar ofrece una alternativa al gesto continuo.
 
-**Lectura y comparación.** La tablatura muestra la primera cuerda arriba. En celular se sitúa después del sonido. A partir de 740 píxeles CSS se coloca junto a la guitarra. La comparación acepta las 21 posiciones. Una sugerencia se incorpora únicamente al pulsarla. El orden sigue la selección y cada posición ocupa una sola columna. Los controles de navegación aparecen si el grupo supera el ancho disponible.
+**Lectura y comparación.** La tablatura muestra la primera cuerda arriba. En celular se sitúa después del sonido. A partir de 740 píxeles CSS se coloca junto a la guitarra. La comparación acepta las 36 posiciones. Una sugerencia se incorpora únicamente al pulsarla. El orden sigue la selección y cada posición ocupa una sola columna. Los controles de navegación aparecen si el grupo supera el ancho disponible.
 
 **Práctica en bucle.** En **Comparar**, pulsa **Practicar** para recorrer las columnas de izquierda a derecha. Cada una dura cuatro pulsos. El primer pulso marca el rasgueo y el cambio de posición en el mástil y la tablatura. La pantalla anticipa el acorde siguiente. Después de la última columna vuelve a la primera. Con una sola columna se repite el mismo acorde.
 

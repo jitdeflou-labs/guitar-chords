@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#faf7ef" />
-    <meta name="description" content="Aprende acordes de guitarra, escucha cada cuerda, compara posiciones en la tablatura y afina de oído sin micrófono." />
+    <meta name="description" content="Explora 36 acordes de guitarra, escribe progresiones y descarga el audio, el cifrado en PDF o las notas MIDI." />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <title>Guitar Chords</title>
     <script type="module" src="/src/main.ts"></script>
@@ -28,6 +28,14 @@
     <header class="masthead">
       <div class="page-width topbar">
         <h1 lang="en">Guitar Chords</h1>
+        <nav aria-label="Secciones">
+          <a href="#explorar" aria-current="page">Explorar</a>
+          <a href="#crear">Crear</a>
+        </nav>
+        <div class="segmented" id="spelling" role="group" aria-label="Enarmonía">
+          <button aria-label="Bemoles" title="Bemoles" aria-pressed="true">♭</button>
+          <button aria-label="Sostenidos" title="Sostenidos" aria-pressed="false">♯</button>
+        </div>
         <button id="open-tuner" aria-haspopup="dialog" class="quiet">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 3v8a4 4 0 0 0 8 0V3M12 15v5"/>
@@ -146,6 +154,72 @@
       </div>
     </main>
 
+    <main class="page-width composer" id="composer" aria-label="Crear una progresión" tabindex="-1" hidden>
+      <section class="writing" aria-labelledby="write-heading">
+        <h2 class="sr-only" id="write-heading">Escribe tu progresión</h2>
+        <label class="song-title">
+          <input id="song-title" aria-label="Título" placeholder="Mi progresión" maxlength="60" autocomplete="off" />
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4ZM14 6l4 4"/></svg>
+        </label>
+        <input id="song-author" aria-label="Autor" placeholder="Autor (opcional)" maxlength="60" autocomplete="off" />
+        <div class="write-heading">
+          <label for="score">Cifrado</label>
+          <div id="inserts" role="group" aria-label="Insertar en el cifrado">
+            <button aria-label="Insertar bemol">♭</button>
+            <button aria-label="Insertar sostenido">♯</button>
+            <button aria-label="Insertar barra de compás">|</button>
+          </div>
+        </div>
+        <textarea id="score" rows="3" aria-describedby="score-help score-error" placeholder="C | Am | Dm G7 | C"
+          spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off">Am | F  | C     | G
+Am | F  | Dm E7 | Am</textarea>
+        <p id="score-error" role="status"></p>
+        <p id="score-help">Usa <b>|</b> o un salto de línea para cambiar de compás. Separa con espacios hasta cuatro acordes para repartir los pulsos.</p>
+        <div class="song-settings">
+          <div class="segmented" role="group" aria-label="Interpretación">
+            <button id="strum-mode" aria-pressed="true">Rasgueo</button>
+            <button id="arp-mode" aria-pressed="false">Arpegio</button>
+          </div>
+          <div class="song-tempo">
+            <button id="song-slower" aria-label="Bajar tempo">−</button>
+            <label><input type="number" inputmode="numeric" id="song-bpm" min="40" max="180" value="90" required aria-label="Tempo en BPM" /> BPM</label>
+            <button id="song-faster" aria-label="Subir tempo">+</button>
+          </div>
+        </div>
+      </section>
+      <section class="listening" aria-labelledby="listen-heading">
+        <div class="measure-heading">
+          <h2 id="listen-heading">Compases</h2>
+          <span id="song-info"></span>
+        </div>
+        <ol id="measures" tabindex="0" aria-label="Secuencia de acordes"></ol>
+        <div class="song-controls">
+          <button id="play-song" class="primary">
+            <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.2c0-1.4 1.4-2.2 2.7-1.5L21 10.6c1.1.6 1.1 2.2 0 2.9l-13.3 8c-1.3.7-2.7-.1-2.7-1.5Z"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            <span>Escuchar</span>
+          </button>
+          <button id="loop-song" class="outline" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/></svg>
+            Repetir
+          </button>
+        </div>
+        <p role="status" id="play-status"></p>
+        <section class="downloads" aria-labelledby="download-heading">
+          <h3 id="download-heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            Descargar
+          </h3>
+          <div id="formats">
+            <button data-format="wav"><b>WAV</b>Audio</button>
+            <button data-format="pdf"><b>PDF</b>Cifrado</button>
+            <button data-format="mid"><b>MIDI</b>Notas</button>
+          </div>
+          <p id="download-status" role="status"></p>
+          <p class="download-help">Se exporta una vuelta completa. Descarga tu música antes de cerrar o recargar la página.</p>
+        </section>
+      </section>
+    </main>
+
     <footer class="page-width footer">
       <span>Guitarra clásica · Cuerdas de nylon</span>
       <a class="source-link" href="https://github.com/jitdeflou-labs/guitar-chords" target="_blank" rel="noopener noreferrer">
@@ -188,8 +262,14 @@
       <div class="guide-text">
         <h3>Elige un acorde</h3>
         <p>Busca su nota y elige la posición. La letra es el cifrado internacional. Por ejemplo, <strong>Am</strong> significa La menor y <strong>G7</strong>, Sol séptima.</p>
+        <p>Con <strong>♭</strong> y <strong>♯</strong> puedes cambiar el nombre de la misma posición. Prueba Re♭ y Do♯. Se tocan igual y suenan igual. Las notas de cada acorde se escriben según su función, incluso cuando necesitan dos bemoles o dos sostenidos.</p>
+        <h3>Crear una progresión</h3>
+        <p>En <strong>Crear</strong> escribe, por ejemplo, <strong>C | Am | Dm G7 | C</strong>. Cada compás tiene cuatro pulsos. Dm y G7 comparten el tercero a dos pulsos cada uno. Prueba a cambiar Am por A7 y vuelve a escuchar.</p>
+        <p>Usa una barra o cambia de línea para empezar otro compás. Puedes escribir hasta 64 compases de uno a cuatro acordes. Se admiten b y # además de ♭ y ♯. Los botones de enarmonía también cambian el texto del cifrado.</p>
+        <p>Elige un tempo de 40 a 180 BPM. <strong>Repetir</strong> mantiene el bucle hasta que lo detengas. Editar los acordes, el tempo o la interpretación detiene el sonido. Puedes ir a Explorar y volver sin perder el texto.</p>
+        <p>El título y el autor son opcionales. Descarga el audio en WAV, el cifrado con diagramas en PDF o las notas en MIDI para seguir editando. El archivo contiene una vuelta, incluso si activas Repetir.</p>
         <h3>Coloca los dedos</h3>
-        <p>Mira la guitarra de frente. La cuerda más gruesa es la sexta y está a la izquierda. La franja clara de arriba es la cejuela. Cuenta los trastes hacia abajo.</p>
+        <p>Mira la guitarra de frente. La cuerda más gruesa es la sexta y está a la izquierda. Cuenta los trastes hacia abajo. La franja clara indica la cejuela cuando ves el primer traste. En posiciones más altas, guíate por los números del mástil.</p>
         <ul class="guide-key">
           <li><b class="dot">1</b> Índice</li><li><b class="dot">2</b> Medio</li>
           <li><b class="dot">3</b> Anular</li><li><b class="dot">4</b> Meñique</li>

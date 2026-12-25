@@ -1,4 +1,4 @@
-import type { PositionId } from '../data/chords/catalog.ts'
+import { position, type PositionId } from '../data/chords/catalog.ts'
 import type { Player } from '../lib/audio/player.ts'
 import type { Practice } from '../lib/practice.ts'
 import { element } from './ui.ts'
@@ -22,6 +22,17 @@ export function bindPractice(
   const status = element('#bar-status')
   const idle = status.textContent
   let audible = true
+  let activeColumn: number | undefined
+
+  function showBar() {
+    if (activeColumn === undefined) return
+    const { columns } = state
+    const current = position(columns[activeColumn]!).symbol
+    const next = position(columns[(activeColumn + 1) % columns.length]!).symbol
+    status.innerHTML = columns.length === 1
+      ? `<b>${current}</b> · Repite cada 4 pulsos`
+      : `${activeColumn + 1}/${columns.length} · <b>${current}</b> · Sigue <b>${next}</b>`
+  }
 
   function updateTempo() {
     speed.textContent = tempo.value
@@ -54,12 +65,9 @@ export function bindPractice(
       beat(column, pulse) {
         beats.forEach((beat, index) => beat.classList.toggle('active', index === pulse))
         if (pulse !== 0) return
-        const id = columns[column]!
-        follow(id)
-        const next = columns[(column + 1) % columns.length]!
-        status.innerHTML = columns.length === 1
-          ? `<b>${id}</b> · Repite cada 4 pulsos`
-          : `${column + 1}/${columns.length} · <b>${id}</b> · Sigue <b>${next}</b>`
+        activeColumn = column
+        follow(columns[column]!)
+        showBar()
       },
       clickUnavailable() {
         click.disabled = true
@@ -67,6 +75,7 @@ export function bindPractice(
         warning.hidden = false
       },
       finish(failed) {
+        activeColumn = undefined
         panel.classList.remove('running')
         label.textContent = 'Practicar'
         status.textContent = failed ? 'No se pudo iniciar. Pulsa Practicar para reintentar.' : idle
@@ -78,4 +87,5 @@ export function bindPractice(
       },
     })
   })
+  return showBar
 }

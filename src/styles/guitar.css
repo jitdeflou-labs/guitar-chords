@@ -19,7 +19,7 @@
   font-weight: 600;
   color: var(--green);
 }
-.roots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1.2vw, 8px); }
+.roots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, 1.2vw, 8px); }
 .roots button, [data-position] { border: 1px solid var(--border); background: var(--light); }
 .roots button {
   flex-direction: column;
@@ -55,7 +55,7 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-[data-position] b { font-size: 1.13em; min-width: 1.85em; }
+[data-position] b { font-size: 1.13em; min-width: 1.85em; flex-shrink: 0; }
 [data-position] .icon { display: none; margin-left: auto; width: 1.12em; stroke-width: 2.5; }
 [data-position][aria-pressed="true"] .icon { display: block; }
 #add-options [data-position]:disabled { background: var(--tint); border-color: var(--line); color: var(--green); }
@@ -116,10 +116,16 @@
   border: 1px solid #ac9166;
   border-radius: 3px 3px 0 0;
 }
+#neck.shifted::before {
+  height: 3px;
+  top: -3px;
+  background: #d7ccb7;
+  border: 0;
+}
 .frets, .neck-strings { position: absolute; inset: 0; display: grid; }
 .frets { grid-template-rows: repeat(4, 1fr); }
 #neck.five-frets .frets { grid-template-rows: repeat(5, 1fr); }
-#neck.five-frets :is(.finger, .barre) { top: calc((var(--fret) - .5) * 20%); }
+#neck.five-frets :is(.finger, .barre) { top: calc((var(--fret) - var(--offset) - .5) * 20%); }
 .fret { position: relative; display: flex; align-items: center; }
 .fret::after {
   content: "";
@@ -181,7 +187,7 @@
 .square { border-radius: 7px; background: var(--green); color: white; }
 .finger, .barre {
   position: absolute;
-  top: calc((var(--fret) - .5) * 25%);
+  top: calc((var(--fret) - var(--offset) - .5) * 25%);
   transform: translate(-50%, -50%);
   left: 50%;
   height: auto;

@@ -107,6 +107,8 @@
 .lesson .detail li div { flex-direction: column; }
 .lesson .detail { gap: 1.08rem; }
 .lesson p { color: var(--muted); margin-top: 1rem; font-size: .96rem; }
+.lesson .tones { color: var(--green); margin-top: .5rem; font-weight: 500; }
+.tones strong { color: var(--muted); font-weight: 500; margin-right: .4rem; }
 .reset-lesson { text-decoration: underline; text-underline-offset: .2em; }
 
 @media (min-width: 740px) {

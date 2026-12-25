@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { bindStrings } from '../src/components/gestures.ts'
 import { positionPicker } from '../src/components/selector.ts'
-import { position } from '../src/data/chords/catalog.ts'
+import { position, setSpelling } from '../src/data/chords/catalog.ts'
 import { bindPageSilence, isInBackground } from '../src/lib/audio/page.ts'
 import { sounding } from '../src/lib/music/strings.ts'
 
@@ -36,6 +36,14 @@ test('the same variant button chooses its new chord after a root change', t => {
   assert.equal(minor.disabled, true)
   render('A', ['Dm'], true)
   assert.equal(minor.disabled, false)
+  render('Gb', ['Gbm'])
+  assert.match(minor.innerHTML, /G♭m/)
+  t.after(() => setSpelling('flat'))
+  setSpelling('sharp')
+  render('Gb', ['Gbm'])
+  assert.match(minor.innerHTML, /F♯m/)
+  minor.onclick()
+  assert.deepEqual(chosen, ['Dm', 'Gbm'])
 })
 
 test('scrolls, pinches and cancelled touches stay silent, taps and sweeps play strings', () => {

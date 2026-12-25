@@ -3,8 +3,10 @@ import './styles/guitar.css'
 import './styles/study.css'
 import './styles/tuner.css'
 import './styles/practice.css'
+import './styles/composer.css'
+import { bindComposer } from './components/composer.ts'
 import license from '../LICENSE?raw'
-import { family, position, roots, type PositionId, type Root } from './data/chords/catalog.ts'
+import { family, position, roots, setSpelling, type PositionId, type Root } from './data/chords/catalog.ts'
 import { Practice } from './lib/practice.ts'
 import { Player } from './lib/audio/player.ts'
 import { bindPageSilence } from './lib/audio/page.ts'
@@ -53,11 +55,11 @@ const player = new Player({
   strike(note, mode) {
     if (mode === 'reference') return tuner.strike(note.number)
     pulse(note.number)
-    if (mode === 'manual') inspect(note)
+    if (mode === 'manual') inspect(stringAt(current(), note.number))
     else if (mode === 'arpeggio') {
-      arpeggioNote = note
+      arpeggioNote = stringAt(current(), note.number)
       markString(note.number)
-      showNote(note)
+      showNote(arpeggioNote)
     }
   },
   finish() {
@@ -142,7 +144,7 @@ function select(id: PositionId) {
 }
 
 // Follow the comparison without triggering the automatic strum a second time.
-bindPractice(player, state, id => {
+const refreshBarStatus = bindPractice(player, state, id => {
   state.select(id)
   drawSelection()
   drawInstrument()
@@ -190,12 +192,14 @@ element('#add-chord').addEventListener('click', () => {
 
 element('#open-guide').addEventListener('click', () => {
   stopPractice()
+  composer.stop()
   guide.showModal()
   guide.scrollTop = 0
 })
 
 element('#open-tuner').addEventListener('click', () => {
   cancelGesture()
+  composer.stop()
   tuner.open()
 })
 
@@ -226,6 +230,7 @@ element('#lesson').addEventListener('click', event => {
 })
 
 function silencePage() {
+  composer.stop()
   cancelGesture()
   if (tuner.dialog.open) tuner.silence()
   else player.stop()
@@ -236,3 +241,52 @@ bindPageSilence(silencePage)
 drawSelection()
 drawInstrument()
 drawTab(state)
+
+const composer = bindComposer()
+const workspace = element('.workspace')
+const composing = element('#composer')
+const skip = element<HTMLAnchorElement>('.skip-link')
+const pages = document.querySelectorAll<HTMLAnchorElement>('.topbar nav a')
+const spellingButtons = [...document.querySelectorAll<HTMLButtonElement>('#spelling button')]
+
+for (const [index, button] of spellingButtons.entries()) {
+  button.onclick = () => {
+    const mode = index === 0 ? 'flat' : 'sharp'
+    for (const option of spellingButtons) option.setAttribute('aria-pressed', String(button === option))
+    setSpelling(mode)
+    composer.spell(mode)
+    // Re-label the selected voicing without retriggering the strings.
+    const number = detail?.number
+    drawSelection()
+    drawInstrument()
+    drawTab(state)
+    refreshBarStatus()
+    if (number) inspect(stringAt(current(), number))
+    else if (arpeggioNote) {
+      arpeggioNote = stringAt(current(), arpeggioNote.number)
+      markString(arpeggioNote.number)
+      showNote(arpeggioNote)
+    }
+  }
+}
+
+function showPage() {
+  const create = location.hash === '#crear' || location.hash === '#composer'
+  if (workspace.hidden !== create) {
+    cancelGesture()
+    player.stop()
+    composer.leave()
+  }
+  workspace.hidden = create
+  composing.hidden = !create
+  skip.href = create ? '#composer' : '#instrument'
+  skip.textContent = create ? 'Ir al editor' : 'Ir a la guitarra'
+  for (const page of pages) {
+    if (page.hash === (create ? '#crear' : '#explorar')) page.setAttribute('aria-current', 'page')
+    else page.removeAttribute('aria-current')
+  }
+  if (!create && state.tabVisible) revealColumn()
+  document.title = create ? 'Crear · Guitar Chords' : 'Guitar Chords'
+}
+window.addEventListener('hashchange', showPage)
+showPage()
