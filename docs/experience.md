@@ -48,6 +48,8 @@ La cifra 7 indica una séptima dominante. La posición abierta de C7 omite la qu
 
 La velocidad inicial es de 72 BPM y puede cambiarse durante la práctica entre 40 y 180 BPM. **Clic** alterna el sonido del metrónomo. La cuenta visual sigue activa. **Detener** conserva la selección para el siguiente recorrido.
 
+Puedes desplazar la página o hacer zoom sobre la caja mientras practicas. Tocar una cuerda o rasguear interrumpe el bucle. Si tienes el foco del teclado en una variante del selector, se mantiene en ella cuando el bucle cambia de acorde. Al ocultar la página se detiene el sonido y se conservan las columnas.
+
 **Ejemplo de aprendizaje.** En Am, el anular pisa la tercera cuerda en el traste 2. Se lee 3 en el mástil, 2 en la tablatura y se oye A · La. Para pasar a C, el índice y el medio se quedan quietos. El anular se desplaza al traste 3 de la quinta cuerda. La tercera queda al aire, se lee 0 y se oye G · Sol.
 
 ## Afinador de oído

@@ -34,11 +34,14 @@ export function bindStrings(
     if (!gesture || event.pointerId !== gesture.id) return
     const dx = Math.abs(event.clientX - gesture.x)
     const dy = Math.abs(event.clientY - gesture.y)
-    if (!gesture.moved && dy > 9 && dy > dx) {
-      gesture = undefined
-      return
+    if (!gesture.moved) {
+      // A mostly vertical drag can cross the horizontal threshold before the browser takes over.
+      if (dy > dx) {
+        if (dy > 9) gesture = undefined
+        return
+      }
+      if (dx < 5) return
     }
-    if (!gesture.moved && dx < 5) return
     gesture.moved = true
     const next = hit(event.clientX)
     const touches = crossing(gesture.last, next, event.timeStamp - gesture.time)

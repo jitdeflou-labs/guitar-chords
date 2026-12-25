@@ -1,6 +1,7 @@
 import { position, type PositionId } from '../../data/chords/catalog.ts'
 import { sequence } from '../music/performance.ts'
 import type { Sample, Samples } from './samples.ts'
+import { isInBackground } from './page.ts'
 
 export const beatsPerBar = 4
 const lookAhead = 0.095
@@ -127,6 +128,7 @@ export class PracticeLoop {
     if (this.stopped) return
     const beat = this.clock!.take(this.context.currentTime, this.bars.length)
     if (beat) {
+      if (isInBackground()) return this.stop()
       const { when, column, pulse } = beat
       if (pulse === 0) {
         // Damp even the strings omitted by the incoming chord.

@@ -7,6 +7,7 @@ import license from '../LICENSE?raw'
 import { family, position, roots, type PositionId, type Root } from './data/chords/catalog.ts'
 import { Practice } from './lib/practice.ts'
 import { Player } from './lib/audio/player.ts'
+import { bindPageSilence } from './lib/audio/page.ts'
 import { sounding, stringAt, type GuitarString } from './lib/music/strings.ts'
 import { sequence, type PerformanceMode, type Stroke } from './lib/music/performance.ts'
 import { element } from './components/ui.ts'
@@ -48,6 +49,7 @@ function setTransport(mode?: PerformanceMode) {
 }
 
 const player = new Player({
+  interrupted: silencePage,
   strike(note, mode) {
     if (mode === 'reference') return tuner.strike(note.number)
     pulse(note.number)
@@ -148,7 +150,6 @@ bindPractice(player, state, id => {
   for (const note of sounding(current())) pulse(note.number)
 }, () => drawTab(state))
 
-element('#body').addEventListener('pointerdown', stopPractice, true)
 bindTab(select, id => changeSelection(() => state.remove(id)))
 
 tabToggle.addEventListener('click', () => {
@@ -230,10 +231,7 @@ function silencePage() {
   else player.stop()
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) silencePage()
-})
-window.addEventListener('pagehide', silencePage)
+bindPageSilence(silencePage)
 
 drawSelection()
 drawInstrument()

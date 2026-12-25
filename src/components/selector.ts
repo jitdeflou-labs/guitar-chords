@@ -18,21 +18,27 @@ export function rootPicker(container: HTMLElement, choose: (root: Root) => void)
 }
 
 export function positionPicker(container: HTMLElement, choose: (id: PositionId) => void) {
+  const buttons: HTMLButtonElement[] = []
   let lastRoot: Root | undefined
   return (root: Root, selected: PositionId[], adding = false) => {
     if (lastRoot !== root) {
-      container.replaceChildren()
+      // Keep the focused variant in place as the practice loop changes roots.
+      const chords = family(root)
       container.setAttribute('aria-label', `Acordes de ${solfege[root]}`)
-      for (const chord of family(root)) {
-        const button = document.createElement('button')
+      for (const [index, chord] of chords.entries()) {
+        const button = buttons[index] ?? document.createElement('button')
         button.dataset.position = chord.id
         button.innerHTML = `<b>${chord.symbol}</b> <span>${chord.name}</span>${check}`
-        button.addEventListener('click', () => choose(chord.id))
-        container.append(button)
+        button.onclick = () => choose(chord.id)
+        if (!buttons[index]) {
+          buttons.push(button)
+          container.append(button)
+        }
       }
+      while (buttons.length > chords.length) buttons.pop()?.remove()
       lastRoot = root
     }
-    for (const button of container.querySelectorAll('button')) {
+    for (const button of buttons) {
       const chosen = selected.includes(button.dataset.position as PositionId)
       button.disabled = adding && chosen
       button.setAttribute('aria-pressed', String(chosen))
