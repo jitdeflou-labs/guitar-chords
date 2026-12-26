@@ -9,13 +9,14 @@ Abre en **Am · La menor**, en silencio y con la tablatura visible. En **Explora
 En **Crear** (`#crear`), escribe un cifrado y pulsa **Escuchar**. Para probar un cambio, sustituye Am por A7 en el segundo compás y escucha la llegada a Dm.
 
 ```text
-C | Am | Dm G7 | C
+C | Am | Dm G7 | C |
 ```
 
 - Una barra vertical o un salto de línea separa compases de 4/4. Los espacios reparten cada compás entre uno y cuatro acordes. En el ejemplo, Dm y G7 duran dos pulsos cada uno. El límite es de 64 compases.
 - Se admiten `Db`, `D♭`, `C#` y `C♯`, entre otras grafías del catálogo. El selector de enarmonía reescribe el cifrado. Los botones del editor insertan los signos en el cursor.
-- Elige **Rasgueo** o **Arpegio** y entre 40 y 180 BPM. **Repetir** activa o desactiva el bucle. Cambiar los acordes, la interpretación o el tempo detiene la reproducción.
-- Escribe un título y autor opcionales. Descarga una vuelta en WAV, el cifrado con diagramas en PDF o las notas con tempo en MIDI. El navegador genera los archivos en el dispositivo. El texto se conserva al alternar secciones y se pierde al recargar o cerrar la página.
+- Elige **Rasgueo** o **Arpegio** y entre 40 y 180 BPM. El **Metrónomo** empieza activado y acentúa el primer pulso de cada compás. Puedes silenciarlo y reactivarlo sin interrumpir la guitarra. Cambiar los acordes, la interpretación o el tempo detiene la reproducción.
+- En **Compases**, pulsa las flechas de **Repetir** junto a la doble barra final. Aparecerán los dos puntos de repetición y la progresión volverá al inicio al terminar cada vuelta. Pulsa otra vez para terminar al final de la vuelta actual.
+- Escribe un título y autor opcionales. El PDF incluye los diagramas y muestra la barra de repetición si está activada. El WAV y el MIDI contienen una vuelta sin metrónomo. El navegador genera los archivos en el dispositivo. El texto se conserva al alternar secciones y se pierde al recargar o cerrar la página.
 
 ## Para practicar
 

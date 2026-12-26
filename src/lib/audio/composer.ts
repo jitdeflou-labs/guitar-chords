@@ -1,6 +1,7 @@
 import type { Song } from '../music/song.ts'
 import { audioContext, sampleBank, type Sample } from './samples.ts'
 import { planSong } from './song-plan.ts'
+import { beatsPerBar, clickSample, prepareClick } from './practice-loop.ts'
 import { isInBackground } from './page.ts'
 
 export { renderMidi } from './midi.ts'
@@ -21,7 +22,7 @@ async function prepare(song: Song) {
 
 // Use the same sound graph for listening and exporting. Turn off every string
 // at the next chord boundary, including strings omitted by the new position.
-function sound(output: AudioNode, step: Step, start: number, voices?: Set<AudioBufferSourceNode>) {
+function sound(output: AudioNode, step: Omit<Step, 'start'>, start: number, voices?: Set<AudioBufferSourceNode>) {
   const end = start + step.length
   for (const { sample, delay } of step.attacks) {
     const when = start + delay
@@ -52,6 +53,7 @@ function sound(output: AudioNode, step: Step, start: number, voices?: Set<AudioB
 export function playSong(
   song: Song, loop: boolean | (() => boolean), onStep: (index: number) => void,
   onEnd: () => void, onError: () => void,
+  metronome?: () => boolean, onClickUnavailable?: () => void,
 ): () => void {
   let stopped = false
   let timer: number | undefined
@@ -87,12 +89,21 @@ export function playSong(
       if (stopped) return
       window.clearTimeout(timer)
     }
-    const { steps, duration } = await prepare(song)
+    let tick: AudioBuffer | undefined
+    const click = metronome && prepareClick(context, metronome(), buffer => { tick = buffer }, () => {
+      if (!stopped) onClickUnavailable?.()
+    })
+    const [{ steps, duration }] = await Promise.all([prepare(song), click])
     if (stopped) return
     if (!steps.length || context.state !== 'running') return finish(onError)
     const bus = context.createGain()
     output = bus
     bus.connect(context.destination)
+    const clicks = metronome && context.createGain()
+    clicks?.connect(bus)
+    const period = 60 / song.bpm
+    const beatCount = song.bars.length * beatsPerBar
+    let beat = 0
     let origin = context.currentTime + 0.035
     let index = 0
     function schedule() {
@@ -105,6 +116,7 @@ export function playSong(
         if (typeof loop === 'function' ? loop() : loop) {
           origin += duration
           index = 0
+          beat = 0
         } else if (now >= origin + duration) return finish(onEnd)
       }
       const step = steps[index]
@@ -115,6 +127,19 @@ export function playSong(
         sound(bus, step, when, voices)
         const current = index++
         paint = window.setTimeout(() => { if (!stopped) onStep(current) }, (when - now) * 1000)
+      }
+      // Count quarter notes from the same origin as the chords, even for
+      // three-chord bars. Skip missed beats instead of playing a catch-up burst.
+      if (tick && clicks && metronome) {
+        const enabled = metronome()
+        clicks.gain.value = Number(enabled)
+        beat = Math.max(beat, Math.ceil((now - origin) / period))
+        const when = origin + beat * period
+        if (enabled && beat < beatCount && when <= now + 0.1) {
+          const sample = clickSample(tick, beat % beatsPerBar)
+          sound(clicks, { length: tick.duration, attacks: [{ sample, delay: 0 }] }, when, voices)
+          beat++
+        }
       }
       timer = window.setTimeout(schedule, 25)
     }

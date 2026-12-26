@@ -59,6 +59,24 @@ async function fetchClick(context: AudioContext) {
   }
 }
 
+// Both live players share the recording. A slow click can join later without
+// blocking the guitar, including when enabled after playback has started.
+export function prepareClick(
+  context: AudioContext, enabled: boolean, loaded: (buffer: AudioBuffer) => void, unavailable: () => void,
+) {
+  clickBuffer ??= fetchClick(context).catch(error => {
+    clickBuffer = undefined
+    throw error
+  })
+  const click = clickBuffer.then(loaded, unavailable)
+  if (!enabled) return
+  return Promise.race([click, new Promise<void>(resolve => window.setTimeout(resolve, 650))])
+}
+
+export function clickSample(buffer: AudioBuffer, pulse: number): Sample {
+  return { buffer, playbackRate: 1, offset: 0, gain: pulse === 0 ? 0.58 : 0.41 }
+}
+
 type Bar = { sample: Sample, delay: number }[]
 
 // Each run owns its nodes and pending callbacks, including while samples load.
@@ -97,21 +115,13 @@ export class PracticeLoop {
 
   async start(columns: readonly PositionId[], samples: Samples, ready: Promise<void>) {
     const context = this.context
-    clickBuffer ??= fetchClick(context).catch(error => {
-      clickBuffer = undefined
-      throw error
-    })
-    const click = clickBuffer.then(buffer => { this.tick = buffer }).catch(() => {
+    const click = prepareClick(context, this.controls.click, buffer => { this.tick = buffer }, () => {
       if (!this.stopped) this.controls.clickUnavailable()
     })
-    // A slow or unavailable metronome must not block the guitar.
-    const briefWait = new Promise<void>(resolve => window.setTimeout(resolve, 650))
     const bars = columns.map(id => Promise.all(sequence(position(id), 'strum').map(async stroke => ({
       sample: await samples.load(stroke.note), delay: stroke.delay,
     }))))
-    const [loaded] = await Promise.all([
-      Promise.all(bars), ready, this.controls.click ? Promise.race([click, briefWait]) : undefined,
-    ])
+    const [loaded] = await Promise.all([Promise.all(bars), ready, click])
     if (this.stopped) return
     if (context.state !== 'running') throw new Error('Audio suspended')
     this.bars = loaded
@@ -139,10 +149,7 @@ export class PracticeLoop {
           this.strings.add(level)
         }
       }
-      if (this.tick) {
-        const sample = { buffer: this.tick, playbackRate: 1, offset: 0, gain: 1 }
-        this.sound(sample, when, pulse === 0 ? 0.58 : 0.41, this.clicks)
-      }
+      if (this.tick) this.sound(clickSample(this.tick, pulse), when, 1, this.clicks)
       this.paint = window.setTimeout(() => {
         if (!this.stopped) this.controls.beat(column, pulse)
       }, (when - this.context.currentTime) * 1000)
