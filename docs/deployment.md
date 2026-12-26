@@ -6,6 +6,12 @@ GitHub conserva el código fuente de Guitar Chords. ChatGPT Sites sirve la compi
 
 ChatGPT, Codex y Dot comparten el trabajo mediante el pull request (PR) de GitHub dentro de sus respectivos permisos. Al retomar la tarea, consultar el diff, los resultados y el SHA actual del PR.
 
+### Trabajo por sprints
+
+Durante el sprint, ChatGPT desarrolla, prueba e incorpora los comentarios de uso en la nube. Cada cambio pasa por un PR y por la revisión manual del responsable. Se puede repetir el ciclo de desarrollo y publicación sin sincronizar la copia local después de cada merge o despliegue. Cada publicación requiere autorización explícita, verificación, evidencia y su propio registro.
+
+Al cerrar el sprint, ChatGPT reúne el trabajo del período en una sola entrega privada para Codex. El responsable decide cuándo transferirla y solicitar la sincronización local.
+
 ### Desarrollo
 
 > Desarrolla el cambio y prepara el PR.
@@ -29,7 +35,7 @@ El merge por sí solo no autoriza la publicación. Esta instrucción autoriza el
 1. Identificar un único PR por su enlace, número o contexto inequívoco. Confirmar que se integró en `main`. Si sigue abierto o se cerró sin integrar, detenerse e informar sin desplegar.
 2. Verificar el diff, el SHA revisado, las pruebas y la presencia del cambio en `main`. Revisar los commits posteriores. Ante cambios sin revisar o fuera del alcance autorizado, comprobaciones fallidas o evidencia insuficiente, detenerse y explicar qué falta.
 3. Aplicar el [protocolo de despliegue](#1-identificar-el-origen-y-el-destino) de las secciones 1 a 4. Si la versión activa ya está vinculada a GitHub y solo cambió documentación sin efecto en la distribución, terminar sin desplegar ni crear otro registro. Si se interrumpió una publicación, consultar primero su estado y reanudar desde el paso pendiente.
-4. Comunicar los enlaces a los PR, la versión activa, los SHA y cualquier paso pendiente. La copia local se actualiza con la tercera instrucción.
+4. Comunicar los enlaces a los PR, la versión activa, los SHA y cualquier paso pendiente. Conservar la evidencia para el [cierre del sprint](#cierre-del-sprint).
 
 ### Control de la bitácora
 
@@ -39,11 +45,24 @@ El PR documental acredita un evento que ya ocurrió. La comprobación consiste e
 - Antes de entregar el PR para revisión, confirmar que el diff completo añade **una sola fila** en la tabla de este archivo, sin otras modificaciones ni eliminaciones. Cotejar fecha UTC, versión, SHA del código compilado, SHA de Sites, resultado y alcance con la evidencia. El commit documental tendrá su propio SHA.
 - Entregar el enlace, el SHA y la evidencia al responsable. Dejar el PR abierto para su revisión y merge manual, incluso si solo añade la fila correcta. Informar de cualquier discrepancia. Tras la integración, comprobar la fila en `main` sin volver a desplegar.
 
+### Cierre del sprint
+
+> Cerremos el sprint de Guitar Chords.
+
+ChatGPT consulta GitHub y Sites en modo de lectura. Esta instrucción solo prepara la entrega. No autoriza merges, eliminación de ramas, publicaciones ni cambios en la copia local.
+
+1. **Delimitar el sprint.** Tomar como inicio el cierre anterior o el punto acordado con el responsable. Si el alcance es ambiguo, aclararlo antes de dar el paquete por completo. Anotar la fecha UTC y el SHA completo de `main` al cierre.
+2. **Resumir el estado.** Enlazar los PR integrados y separar los pendientes. Indicar cambios, validaciones, incidencias y trabajo aún sin publicar. Contrastar la [bitácora](#bitácora-de-versiones) con Sites. Distinguir la publicación activa, la última revisión guardada y el commit de GitHub compilado. Marcar los datos que no se pudieron verificar.
+3. **Preparar un único ZIP privado.** Incluir el resumen y los [ZIP originales](#archivo-de-evidencias) de cada despliegue del sprint, incluidas las reversiones. Separarlos por identificador de despliegue para evitar colisiones. Registrar en el resumen la versión, los SHA completos de GitHub y Sites y el SHA-256 de cada ZIP. Verificar el contenido y comunicar el SHA-256 del paquete por separado. Mantenerlo fuera del repositorio y del sitio.
+4. **Entregar el paquete y un mensaje para Codex.** Incluir la instrucción «Sincroniza Guitar Chords» y señalar la publicación de referencia. Si falta evidencia, identificar el evento y entregar lo disponible como cierre parcial. El cierre por sí solo no genera filas en la bitácora.
+
+**Sprint sin despliegues.** Entregar solo el resumen y el mensaje. Reutilizar la evidencia de la última publicación confirmada cuando se necesite.
+
 ### Sincronización local
 
 > Sincroniza Guitar Chords.
 
-Codex local actualiza la copia de trabajo desde GitHub. Esta instrucción deja intactos los remotos y la publicación. También puede ejecutarse antes de empezar el siguiente cambio.
+Codex local actualiza la copia de trabajo desde GitHub. Esta instrucción deja intactos los remotos y la publicación. Puede solicitarse al cierre o durante el sprint. El SHA del cierre sirve de referencia. El paso cero fija el objetivo vigente de la sincronización.
 
 **Paso cero en cada ejecución.** Antes de cambiar de rama, integrar o compilar, identificar la copia principal, registrar la rama y el SHA iniciales y verificar el remoto. Ejecutar el bloque del [paso cero](../AGENTS.md#paso-cero) desde la raíz. Si ya se ejecutó para esta solicitud, continuar con el mismo `OBJETIVO`. Leer los documentos con `git show` permite conocer las instrucciones vigentes sin reemplazar los archivos locales.
 
@@ -54,12 +73,12 @@ Codex local actualiza la copia de trabajo desde GitHub. Esta instrucción deja i
 1. Conservar el SHA completo de `OBJETIVO` entre comandos. Comprobar con `git ls-remote --exit-code origin refs/heads/main` que coincide con la punta remota antes de avanzar. Usar el nombre del remoto verificado en todos los comandos. Si falta un documento, no hay acceso o cambia el SHA, detenerse y explicar el motivo. Al reintentar, repetir el paso cero.
 2. Comprobar el estado local y proteger cambios pendientes, archivos sin seguimiento, ramas y otros directorios de trabajo. Ante una operación incompleta o riesgo de pérdida, limitarse al diagnóstico. Si existe `main` local, comprobar su seguimiento y ejecutar `git merge-base --is-ancestor main "$OBJETIVO"` antes de cambiar de rama. Continuar solo si devuelve 0. Si está adelantada o divergió, detenerse sin forzar ni reescribir el historial.
 3. En la copia limpia, verificar que `origin/main` sigue en `OBJETIVO`. Seleccionar `main` o crearla con seguimiento de la rama remota si falta. Si está atrasada, ejecutar `git merge --ff-only --no-autostash --no-overwrite-ignore "$OBJETIVO"`. Si ya coincide, omitir la integración.
-4. Seguir los [controles de validación](#2-validar-y-compilar) y guardar la salida de `node scripts/distribution-manifest.mjs dist` en un archivo nuevo fuera del repositorio. Consultar el [archivo de evidencias](#archivo-de-evidencias) y comparar el inventario con la publicación identificada.
+4. Seguir los [controles de validación](#2-validar-y-compilar) y guardar la salida de `node scripts/distribution-manifest.mjs dist` en un archivo nuevo fuera del repositorio. Si se adjunta un paquete de cierre, comprobar su SHA-256 antes de importar los ZIP originales. Aplicar el [protocolo de archivo](#archivo-de-evidencias) a cada despliegue y comparar el inventario local con la última publicación confirmada, teniendo en cuenta las reversiones.
 5. Indicar el SHA de las instrucciones consultadas. Confirmar que `HEAD`, `main`, su referencia de seguimiento y la punta remota coinciden con `OBJETIVO` y que la copia está limpia. Informar por separado del estado de Git, las pruebas y la correspondencia con Sites. Una fila pendiente de integración puede coexistir con una copia local al día.
 
 ### Archivo de evidencias
 
-**Al publicar.** Por cada despliegue confirmado, incluida una reversión, entregar por un canal privado el ZIP original `guitar-chords-v<N>-evidencia.zip` y comunicar su SHA-256 por separado. Conservar los archivos recuperables o su referencia. Excluir credenciales. Si falla la entrega, reanudarla sin repetir el despliegue. Una equivalencia sin despliegue reutiliza la evidencia de la versión correspondiente.
+**Al publicar.** Por cada despliegue confirmado, incluida una reversión, dejar disponible por un canal privado el ZIP original `guitar-chords-v<N>-evidencia.zip` y comunicar su SHA-256 por separado. Conservar los archivos recuperables o su referencia. Excluir credenciales. Incluir el ZIP en la entrega del sprint. Si falla la entrega, reanudarla sin repetir el despliegue. Una equivalencia sin despliegue reutiliza la evidencia de la versión correspondiente.
 
 | Archivo del ZIP | Función |
 | --- | --- |
@@ -128,7 +147,7 @@ El bloque protege los inventarios existentes contra sobrescritura. Solo interpre
 2. **Archivos idénticos.** Conservar la versión de Sites. Si la correspondencia con el SHA de GitHub ya está registrada, terminar. En otro caso, verificar la carga sin sesión y pasar directamente al punto 5 para registrar una sola equivalencia sin guardar ni desplegar.
 3. **Diferencias previstas.** Solo con solicitud explícita, validación satisfactoria y una vía comprobada para recuperar la versión activa, sustituir la distribución completa por el contenido validado de `dist/` en el mismo proyecto. Preservar configuración, URL y audiencia pública. Antes de desplegar, cotejar la revisión guardada con el inventario candidato y confirmar que el origen y la versión activa siguen intactos. Si falta evidencia o hay otra operación en curso, detenerse. Anotar el identificador del despliegue al iniciarlo.
 4. Esperar el estado final. Si tuvo éxito, confirmar que la versión y el SHA activos son los de la revisión desplegada. Verificar la URL, la audiencia y la carga sin sesión de la página y sus recursos principales. Si falta una comprobación, informar qué queda pendiente y conservar la evidencia sin dar el evento por confirmado.
-5. Conservar fuera del repositorio y del sitio el inventario, los archivos recuperables o su referencia verificable, el SHA completo de GitHub usado para compilar, el proyecto, la versión y el SHA completo de Sites. Para cada despliegue, incluir su identificador, estado final y hora UTC. Preparar y entregar el [ZIP de evidencias](#archivo-de-evidencias) de cada despliegue. Informar de ambas revisiones, resultado, URL y audiencia. Aplicar el [control de la bitácora](#control-de-la-bitácora). Si falta la fila y no existe un PR para ese evento, proponerla en un PR documental independiente.
+5. Conservar fuera del repositorio y del sitio el inventario, los archivos recuperables o su referencia verificable, el SHA completo de GitHub usado para compilar, el proyecto, la versión y el SHA completo de Sites. Para cada despliegue, incluir su identificador, estado final y hora UTC. Preparar y conservar en privado el [ZIP de evidencias](#archivo-de-evidencias) de cada despliegue. Informar de ambas revisiones, resultado, URL y audiencia. Aplicar el [control de la bitácora](#control-de-la-bitácora). Si falta la fila y no existe un PR para ese evento, proponerla en un PR documental independiente.
 
 ## Fallos y reversión
 

@@ -10,15 +10,18 @@ Estas instrucciones se aplican a todo el repositorio.
 
 Son entornos complementarios, no una única sesión ni un conjunto de permisos compartidos. Transferir el contexto mediante referencias al repositorio, PR, SHA, resultados de pruebas y decisiones vigentes. Verificar el acceso real antes de actuar; no asumir que una autorización, una prueba o un cambio realizado en un entorno se aplica automáticamente a otro.
 
-## Tres instrucciones de trabajo
+## Cuatro instrucciones de trabajo
 
 GitHub conserva el código fuente. ChatGPT, Codex y Dot pueden iniciar o coordinar un cambio dentro de su alcance. El pull request (PR) y sus comprobaciones permiten retomar el trabajo en otro entorno. Los ejemplos describen el alcance de cada solicitud. El texto de este archivo por sí solo no autoriza acciones.
+
+Durante el sprint, ChatGPT desarrolla y prueba los cambios en la nube. La copia local puede actualizarse al cierre o antes si se solicita. Cada publicación conserva su propia evidencia aunque la transferencia a Codex se haga una sola vez por sprint.
 
 | Instrucción | Responsable habitual | Resultado |
 | --- | --- | --- |
 | «Desarrolla el cambio y prepara el PR» | ChatGPT, Codex o Dot según su alcance | Rama desde `main`, validación y PR abierto para revisión. Terminar antes de integrar o publicar. |
-| «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Confirmar que el responsable ya integró el PR en `main`. Publicar si corresponde, verificar el sitio y entregar el ZIP de cada despliegue con su SHA-256. Dejar el PR de cada nuevo registro abierto para revisión manual. |
-| «Sincroniza Guitar Chords» | Codex local | Ejecutar el [paso cero](#paso-cero) antes de actualizar `main` por avance rápido. Validar y consultar el [archivo de evidencias](docs/deployment.md#archivo-de-evidencias) en cada ejecución. Conservar los ZIP recibidos fuera del repositorio. Mantener GitHub y Sites intactos. |
+| «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Confirmar que el responsable ya integró el PR en `main`. Publicar si corresponde, verificar el sitio y conservar en privado el ZIP de cada despliegue con su SHA-256. Dejar el PR de cada nuevo registro abierto para revisión manual. |
+| «Cerremos el sprint de Guitar Chords» | ChatGPT | Preparar el [cierre del sprint](docs/deployment.md#cierre-del-sprint) con un resumen y un mensaje para Codex. Si hubo despliegues, adjuntar un único paquete privado de evidencias. Dejar GitHub, Sites y la copia local intactos. |
+| «Sincroniza Guitar Chords» | Codex local | Ejecutar el [paso cero](#paso-cero) antes de actualizar `main` por avance rápido. Validar la compilación y consultar el [archivo de evidencias](docs/deployment.md#archivo-de-evidencias). Verificar y archivar los ZIP recibidos fuera del repositorio. Mantener GitHub y Sites intactos. |
 
 Seguir el [flujo de colaboración](docs/deployment.md#flujo-de-colaboración). Ejecutar solo el alcance solicitado. Si falta acceso, informar del paso pendiente y compartir las referencias disponibles. Nunca compartir credenciales.
 
