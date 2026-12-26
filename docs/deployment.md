@@ -54,8 +54,29 @@ Codex local actualiza la copia de trabajo desde GitHub. Esta instrucción deja i
 1. Conservar el SHA completo de `OBJETIVO` entre comandos. Comprobar con `git ls-remote --exit-code origin refs/heads/main` que coincide con la punta remota antes de avanzar. Usar el nombre del remoto verificado en todos los comandos. Si falta un documento, no hay acceso o cambia el SHA, detenerse y explicar el motivo. Al reintentar, repetir el paso cero.
 2. Comprobar el estado local y proteger cambios pendientes, archivos sin seguimiento, ramas y otros directorios de trabajo. Ante una operación incompleta o riesgo de pérdida, limitarse al diagnóstico. Si existe `main` local, comprobar su seguimiento y ejecutar `git merge-base --is-ancestor main "$OBJETIVO"` antes de cambiar de rama. Continuar solo si devuelve 0. Si está adelantada o divergió, detenerse sin forzar ni reescribir el historial.
 3. En la copia limpia, verificar que `origin/main` sigue en `OBJETIVO`. Seleccionar `main` o crearla con seguimiento de la rama remota si falta. Si está atrasada, ejecutar `git merge --ff-only --no-autostash --no-overwrite-ignore "$OBJETIVO"`. Si ya coincide, omitir la integración.
-4. Seguir los [controles de validación](#2-validar-y-compilar) y guardar la salida de `node scripts/distribution-manifest.mjs dist` en un archivo nuevo fuera del repositorio. Comparar el [inventario](#3-comparar-las-distribuciones) con la evidencia de la publicación si está disponible. Usar referencias vigentes en cada ejecución.
+4. Seguir los [controles de validación](#2-validar-y-compilar) y guardar la salida de `node scripts/distribution-manifest.mjs dist` en un archivo nuevo fuera del repositorio. Consultar el [archivo de evidencias](#archivo-de-evidencias) y comparar el inventario con la publicación identificada.
 5. Indicar el SHA de las instrucciones consultadas. Confirmar que `HEAD`, `main`, su referencia de seguimiento y la punta remota coinciden con `OBJETIVO` y que la copia está limpia. Informar por separado del estado de Git, las pruebas y la correspondencia con Sites. Una fila pendiente de integración puede coexistir con una copia local al día.
+
+### Archivo de evidencias
+
+**Al publicar.** Por cada despliegue confirmado, incluida una reversión, entregar por un canal privado el ZIP original `guitar-chords-v<N>-evidencia.zip` y comunicar su SHA-256 por separado. Conservar los archivos recuperables o su referencia. Excluir credenciales. Si falla la entrega, reanudarla sin repetir el despliegue. Una equivalencia sin despliegue reutiliza la evidencia de la versión correspondiente.
+
+| Archivo del ZIP | Función |
+| --- | --- |
+| `despliegue.json` | Identifica el repositorio, el SHA completo compilado, el proyecto, la versión, el SHA completo de Sites, el despliegue, el resultado y la hora UTC. Registra el SHA-256 y el número de entradas de cada inventario. |
+| `saved.sha256` | Inventario de la revisión recuperada de Sites que se publicó. |
+| `candidate.sha256` | Inventario de la distribución compilada para esa publicación. |
+| `active.sha256` | Inventario anterior al despliegue. Sirve para revisar el cambio. |
+
+**En cada sincronización local**, Codex sigue estos pasos incluso si Git ya está al día.
+
+1. Identificar la publicación por proyecto, versión y SHA de Sites con la [bitácora](#bitácora-de-versiones) y la evidencia disponible. Considerar reversiones. Si no se puede consultar Sites, indicar qué versión documentada se compara y dejar pendiente la confirmación en vivo.
+2. Consultar primero el archivo privado persistente. Usar `GUITAR_CHORDS_EVIDENCE_DIR` si está definido o, en macOS, la carpeta `Guitar Chords/Evidence` de Application Support del usuario. Mantenerlo fuera del repositorio, de `dist/` y del sitio. Si falta el ZIP, revisar los adjuntos o la ubicación indicada antes de solicitarlo. Archivar también los paquetes históricos recibidos tras verificar cada uno contra su propio evento.
+3. Comprobar la integridad del ZIP y contrastar su SHA-256 con el comunicado al entregarlo cuando esté disponible. Leer los archivos como datos. Cotejar `github.sha` y `sites.current` de `despliegue.json` con el evento de publicación y los SHA de la bitácora. Resolver abreviaturas solo si son inequívocas. Verificar las sumas y recuentos de los inventarios. El nombre del ZIP no acredita su origen.
+4. Guardar cada ZIP validado sin modificar bajo `v<N>/<id-despliegue>/` con su SHA-256 calculado. Verificar la copia y su suma en cada consulta. Reutilizar copias idénticas. Ante dos contenidos para el mismo evento, conservar el original, informar del conflicto y suspender esa comparación. No borrar evidencias anteriores.
+5. Comparar el inventario local completo con `saved.sha256` y `candidate.sha256`. Confirmar equivalencia solo si coinciden todas las rutas y sumas de los tres inventarios. Informar de archivos faltantes, sobrantes o modificados. El SHA de `main` puede haber avanzado por cambios documentales.
+
+Si falta evidencia, está dañada o es ambigua, completar las comprobaciones locales seguras y marcar la equivalencia como pendiente. Informar del ZIP consultado, su SHA-256 y el resultado. No sustituir la evidencia por el inventario local ni por descargas del sitio público. Para publicar siguen vigentes los controles de las secciones 1 a 4.
 
 ## 1. Identificar el origen y el destino
 
@@ -107,7 +128,7 @@ El bloque protege los inventarios existentes contra sobrescritura. Solo interpre
 2. **Archivos idénticos.** Conservar la versión de Sites. Si la correspondencia con el SHA de GitHub ya está registrada, terminar. En otro caso, verificar la carga sin sesión y pasar directamente al punto 5 para registrar una sola equivalencia sin guardar ni desplegar.
 3. **Diferencias previstas.** Solo con solicitud explícita, validación satisfactoria y una vía comprobada para recuperar la versión activa, sustituir la distribución completa por el contenido validado de `dist/` en el mismo proyecto. Preservar configuración, URL y audiencia pública. Antes de desplegar, cotejar la revisión guardada con el inventario candidato y confirmar que el origen y la versión activa siguen intactos. Si falta evidencia o hay otra operación en curso, detenerse. Anotar el identificador del despliegue al iniciarlo.
 4. Esperar el estado final. Si tuvo éxito, confirmar que la versión y el SHA activos son los de la revisión desplegada. Verificar la URL, la audiencia y la carga sin sesión de la página y sus recursos principales. Si falta una comprobación, informar qué queda pendiente y conservar la evidencia sin dar el evento por confirmado.
-5. Conservar fuera del repositorio y del sitio el inventario, los archivos recuperables o su referencia verificable, el SHA completo de GitHub usado para compilar, el proyecto, la versión y el SHA completo de Sites. Para cada despliegue, incluir su identificador, estado final y hora UTC. No incluir credenciales. Informar de ambas revisiones, resultado, URL y audiencia. Aplicar el [control de la bitácora](#control-de-la-bitácora). Si falta la fila y no existe un PR para ese evento, proponerla en un PR documental independiente.
+5. Conservar fuera del repositorio y del sitio el inventario, los archivos recuperables o su referencia verificable, el SHA completo de GitHub usado para compilar, el proyecto, la versión y el SHA completo de Sites. Para cada despliegue, incluir su identificador, estado final y hora UTC. Preparar y entregar el [ZIP de evidencias](#archivo-de-evidencias) de cada despliegue. Informar de ambas revisiones, resultado, URL y audiencia. Aplicar el [control de la bitácora](#control-de-la-bitácora). Si falta la fila y no existe un PR para ese evento, proponerla en un PR documental independiente.
 
 ## Fallos y reversión
 

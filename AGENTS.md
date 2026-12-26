@@ -17,8 +17,8 @@ GitHub conserva el código fuente. ChatGPT, Codex y Dot pueden iniciar o coordin
 | Instrucción | Responsable habitual | Resultado |
 | --- | --- | --- |
 | «Desarrolla el cambio y prepara el PR» | ChatGPT, Codex o Dot según su alcance | Rama desde `main`, validación y PR abierto para revisión. Terminar antes de integrar o publicar. |
-| «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Confirmar que el responsable ya integró el PR en `main`. Publicar si corresponde, verificar el sitio y, si hay un evento nuevo, dejar abierto el PR de la bitácora para revisión manual. |
-| «Sincroniza Guitar Chords» | Codex local | Ejecutar el [paso cero](#paso-cero) antes de actualizar `main` por avance rápido. Validar y comunicar el estado. Mantener GitHub y Sites intactos. |
+| «Autorizo cerrar el ciclo de publicación del PR indicado» | ChatGPT | Confirmar que el responsable ya integró el PR en `main`. Publicar si corresponde, verificar el sitio y entregar el ZIP de cada despliegue con su SHA-256. Dejar el PR de cada nuevo registro abierto para revisión manual. |
+| «Sincroniza Guitar Chords» | Codex local | Ejecutar el [paso cero](#paso-cero) antes de actualizar `main` por avance rápido. Validar y consultar el [archivo de evidencias](docs/deployment.md#archivo-de-evidencias) en cada ejecución. Conservar los ZIP recibidos fuera del repositorio. Mantener GitHub y Sites intactos. |
 
 Seguir el [flujo de colaboración](docs/deployment.md#flujo-de-colaboración). Ejecutar solo el alcance solicitado. Si falta acceso, informar del paso pendiente y compartir las referencias disponibles. Nunca compartir credenciales.
 
