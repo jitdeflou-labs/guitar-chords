@@ -6,8 +6,8 @@ import { parseChart } from '../src/lib/music/song.ts'
 
 const song = { title: 'Mañana', author: 'Ángel', mode: 'arpeggio', bpm: 112 }
 
-async function pdf(options) {
-  const blob = renderChart({ ...song, ...options })
+async function pdf(options, repeat = false) {
+  const blob = renderChart({ ...song, ...options }, repeat)
   assert.equal(blob.type, 'application/pdf')
   const data = await blob.text()
   assert.ok(data.startsWith('%PDF-'))
@@ -41,6 +41,21 @@ test('mixed spellings share one barre diagram and keep their own chord labels', 
   assert.equal(data.match(/\(6\) Tj/g).length, 1) // first fret of the shared diagram
 })
 
+test('only the final measure of a partial system receives a double bar and optional repeat dots', async () => {
+  const chart = parseChart('C | Am | Dm | G7 | G#m G#m G#m G#m')
+  const once = await pdf(chart)
+  const repeat = await pdf(chart, true)
+  for (const data of [once, repeat]) {
+    assert.match(data, /1 w 570 132 m 570 176 l S/) // single close on the full first system
+    assert.match(data, /3 w 192 186 m 192 230 l S/)
+    assert.match(data, /1 w 188 186 m 188 230 l S/)
+  }
+  assert.doesNotMatch(once, /1 J 4 w/)
+  assert.match(repeat, /1 J 4 w 182 202 m 182 202 l S/)
+  assert.match(repeat, /1 J 4 w 182 214 m 182 214 l S/)
+  assert.equal(repeat.match(/1 J 4 w/g).length, 2)
+})
+
 test('the longest score paginates complete measures and all 36 diagrams', async () => {
   const bars = Array.from({ length: 64 }, (_, i) =>
     Array.from({ length: 4 }, (_, j) => positions[(i * 4 + j) % positions.length]),
@@ -48,6 +63,7 @@ test('the longest score paginates complete measures and all 36 diagrams', async 
   const data = await pdf({ bars, mode: 'strum', title: 'W'.repeat(60), author: 'W'.repeat(60) })
   assert.match(data, /\/Count 3 /)
   assert.match(data, /64 compases.*Rasgueo/)
+  assert.equal(data.match(/\/ActualText <FEFF0034002f0034>/g).length, 1) // one stacked 4/4
   assert.equal(data.match(/\(64\) Tj/g).length, 1)
   assert.equal(data.match(/-25 30 m 25 30 l S/g).length, 36)
   assert.ok(data.length < 200_000)

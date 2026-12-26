@@ -79,7 +79,7 @@ function header(song: Song, page: Page) {
   return song.author ? 132 : 114
 }
 
-export function renderChart(song: Song): Blob {
+export function renderChart(song: Song, repeat = false): Blob {
   const pages: Page[] = []
   let page = new Page()
   let y = 0
@@ -90,22 +90,36 @@ export function renderChart(song: Song): Blob {
   }
 
   // Never split a row or a diagram over a page break.
-  const barWidth = width / 4
+  // Reserve the meter column on every system to keep the bars aligned.
+  const systemLeft = margin + 24
+  const barWidth = (width - 24) / 4
   song.bars.forEach((bar, index) => {
     if (index % 4 === 0) {
       if (!index || y + 54 > 738) nextPage()
-      page.line(margin, y, margin, y + 44, 1, green)
+      if (!index) {
+        page.label('4/4', () => {
+          page.text('4', margin + 5, y + 20, 23, 3, green)
+          page.text('4', margin + 5, y + 38, 23, 3, green)
+        })
+      }
+      page.line(systemLeft, y, systemLeft, y + 44, 1, green)
     }
-    const left = margin + index % 4 * barWidth
+    const left = systemLeft + index % 4 * barWidth
     const right = left + barWidth
     const last = index === song.bars.length - 1
+    const ending = last ? (repeat ? 15 : 5) : 0
+    const slot = (barWidth - ending) / bar.length
+    // Leave space around even four G♯m symbols beside the repeat dots.
+    const size = Math.min(24 - 3 * bar.length, Math.floor((slot - 3) / 2.19))
     page.text(String(index + 1), left + 6, y + 10, 8, 1, muted)
     bar.forEach((chord, i) => {
-      const center = left + (i + .5) * (barWidth - (last ? 5 : 0)) / bar.length
-      symbol(page, chord.symbol, center, y + 32, 24 - 3 * bar.length)
+      symbol(page, chord.symbol, left + (i + .5) * slot, y + 32, size)
     })
     page.line(right, y, right, y + 44, last ? 3 : 1, green)
     if (last) page.line(right - 4, y, right - 4, y + 44, 1, green)
+    if (last && repeat) {
+      for (const cy of [y + 16, y + 28]) page.line(right - 10, cy, right - 10, cy, 4, green, true)
+    }
     if (last || index % 4 === 3) y += 54
   })
 

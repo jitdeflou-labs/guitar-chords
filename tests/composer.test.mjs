@@ -82,6 +82,8 @@ test('MIDI preserves the strum and 64 exact bars independent of enharmonic spell
   assert.equal(events.at(-1)[0], 64 * 3840)
 })
 
+const click = { duration: 0.05 }
+
 function mockAudio(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
   globalThis.window = globalThis
@@ -96,17 +98,24 @@ function mockAudio(t) {
   const load = t.mock.method(sampleBank(), 'load', async note => ({
     buffer: note.sample, gain: 0.5, playbackRate: 1, offset: 0,
   }))
-  const starts = [], stops = [], painted = []
+  const starts = [], stops = [], painted = [], ticks = []
   const node = {
     connect: next => next, disconnect() {},
     gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} },
   }
   Object.assign(audioContext(), {
     state: 'running',
-    createGain() { return { ...node, context: this } },
+    createGain() {
+      const gain = { ...node.gain, linearRampToValueAtTime(value) { if (value) this.peak = value } }
+      return { ...node, gain, context: this }
+    },
     createBufferSource: () => ({
       ...node, playbackRate: {},
-      start(time) { starts.push([this.buffer, time]) },
+      connect(level) { this.level = level; return level },
+      start(time) {
+        starts.push([this.buffer, time])
+        if (this.buffer === click) ticks.push({ time, peak: this.level.gain.peak })
+      },
       stop(time) { stops.push(time) },
     }),
   })
@@ -118,7 +127,7 @@ function mockAudio(t) {
     await new Promise(resolve => setImmediate(resolve))
     for (let t0 = 0; t0 < ms; t0 += 25) t.mock.timers.tick(25)
   }
-  return { load, starts, stops, painted, run, advance }
+  return { load, starts, stops, painted, ticks, run, advance }
 }
 
 test('one pass highlights every chord, releases all strings and finishes once', async t => {
@@ -169,6 +178,50 @@ test('cancel before a slow load and report a later failure only for the active s
   await advance(2500)
   assert.deepEqual(starts, [])
   assert.deepEqual(painted, ['error'])
+})
+
+test('live click failure preserves guitar, then retry accents each bar across loops', async t => {
+  const { starts, ticks, painted, advance } = mockAudio(t)
+  document.baseURI = 'https://example.org/guitar/'
+  let available = false
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url.pathname, '/guitar/assets/audio/click.wav')
+    return { ok: available, arrayBuffer: async () => new ArrayBuffer(0) }
+  })
+  audioContext().decodeAudioData = async () => click
+  let enabled = true
+  const run = loop => playSong(song('D E G | C', 'arpeggio'), loop,
+    index => painted.push(index), () => painted.push('end'), assert.fail,
+    () => enabled, () => painted.push('missing click'))
+  run(false)
+  await advance(4100)
+  assert.deepEqual(painted, ['missing click', 0, 1, 2, 3, 'end'])
+  assert.equal(ticks.length, 0)
+
+  available = true
+  const start = audioContext().currentTime + 0.035
+  const cancel = run(true)
+  await advance(4250)
+  assert.equal(ticks.length, 9)
+  for (const [i, { time, peak }] of ticks.entries()) {
+    assert.ok(Math.abs(time - start - i * 0.5) < 1e-9)
+    assert.equal(peak, (i % 4 === 0 ? 0.58 : 0.41) * 0.65)
+  }
+  cancel()
+  await advance(500)
+  assert.equal(ticks.length, 9)
+
+  enabled = false
+  const restart = audioContext().currentTime + 0.035
+  run(false)
+  await advance(750)
+  enabled = true
+  await advance(1000)
+  enabled = false
+  await advance(2500)
+  assert.deepEqual(ticks.slice(9).map(tick => tick.time), [restart + 1, restart + 1.5])
+  assert.deepEqual(painted.slice(-5), [0, 1, 2, 3, 'end'])
+  assert.ok(starts.some(([sample, when]) => sample === 's4-f0' && when === restart))
 })
 
 test('offline WAV chunks join at chord boundaries without losing samples at odd tempos', async t => {

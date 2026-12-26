@@ -18,6 +18,8 @@ export function bindComposer() {
   const arp = button('#arp-mode')
   const play = button('#play-song')
   const repeat = button('#loop-song')
+  const click = button('#song-click')
+  const warning = element('#song-click-warning')
   const chart = element('#measures')
   const info = element('#song-info')
   const problem = element('#score-error')
@@ -27,6 +29,7 @@ export function bindComposer() {
   let mode: Song['mode'] = 'strum'
   let bars: Song['bars'] = []
   let repeating = false
+  let audible = true
   let cancel: (() => void) | undefined
   let steps: HTMLElement[] = []
   let current = -1
@@ -59,6 +62,9 @@ export function bindComposer() {
     cancel?.()
     cancel = undefined
     highlight(-1)
+    click.disabled = false
+    click.setAttribute('aria-pressed', String(audible))
+    warning.hidden = true
     play.classList.remove('running')
     element('#play-song span').textContent = 'Escuchar'
     status.textContent = ''
@@ -77,6 +83,8 @@ export function bindComposer() {
       }
       return row
     })
+    // Keep one control attached to the ending, including on partial systems.
+    rows.at(-1)?.append(repeat)
     chart.replaceChildren(...rows)
     steps = [...chart.querySelectorAll('b')]
     chart.hidden = !bars.length
@@ -124,6 +132,12 @@ export function bindComposer() {
   repeat.onclick = () => {
     repeating = !repeating
     repeat.setAttribute('aria-pressed', String(repeating))
+    // Repetition changes the printed ending, but never an audio export.
+    if (downloads.querySelector('a[download$=".pdf"]')) clearDownload()
+  }
+  click.onclick = () => {
+    audible = !audible
+    click.setAttribute('aria-pressed', String(audible))
   }
   for (const insert of document.querySelectorAll<HTMLButtonElement>('#inserts button')) {
     insert.onclick = () => {
@@ -142,6 +156,10 @@ export function bindComposer() {
     cancel = playSong(snapshot(), () => repeating, highlight, stop, () => {
       stop()
       status.textContent = 'No se pudo reproducir. Pulsa Escuchar para reintentar.'
+    }, () => audible, () => {
+      click.disabled = true
+      click.setAttribute('aria-pressed', 'false')
+      warning.hidden = false
     })
   }
 
@@ -154,7 +172,7 @@ export function bindComposer() {
     downloads.textContent = 'Preparando el archivo…'
     try {
       const blob = format === 'wav' ? await renderWav(song, () => requested === revision)
-        : format === 'pdf' ? renderChart(song) : renderMidi(song)
+        : format === 'pdf' ? renderChart(song, repeating) : renderMidi(song)
       // Editing or navigating away invalidates any pending offline render.
       if (requested !== revision) return
       const link = document.createElement('a')
