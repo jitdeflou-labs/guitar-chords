@@ -53,9 +53,13 @@ La cifra 7 indica una séptima dominante. La posición abierta de C7 omite la qu
 
 ## Crear
 
-La página de [creación de progresiones](../README.md#para-crear) acepta una mezcla de bemoles y sostenidos. Al pulsar **♭** o **♯** se unifica la escritura sin cambiar la interpretación. El editor indica el número de compás cuando detecta un error e impide reproducir o descargar una versión incompleta. Una barra al inicio o al final de una línea es opcional. Las líneas en blanco se ignoran.
+En [Crear](../README.md#para-crear), cada línea del cifrado es un sistema editable. Al tocar un acorde se selecciona su texto y se detiene el audio. Los demás sistemas siguen visibles. Se admiten bemoles y sostenidos mezclados. **♭** o **♯** en el selector de enarmonía unifican la escritura sin cambiar el sonido.
 
-Los cuatro pulsos se dividen en partes iguales dentro de cada compás. Tres acordes ocupan un tercio de compás cada uno. La vista numerada sigue el acorde activo. Cambiar de sección conserva el texto y la comparación, y detiene el audio. El PDF muestra cada posición una vez y reúne sus nombres si el cifrado usa dos enarmonías. Las [exportaciones de sonido y notas](audio.md#progresiones) siguen los mismos ataques que la escucha.
+**Limpiar** detiene la reproducción, retira la descarga anterior y deja un sistema en blanco listo para escribir. Se conservan el título, el autor y los controles de reproducción. El mismo botón pasa a **Deshacer** y permite recuperar los sistemas anteriores, incluso incompletos, hasta que se edite el cifrado o se añada una línea.
+
+El 4/4 precede al primer acorde sin barra intermedia. Cada sistema debe terminar en `|`. Si hay un error, **Escuchar** señala el sistema y el compás. **Corregir** enfoca el texto afectado. Ante un cierre ausente se puede elegir entre **Editar** y **Añadir barra**. La reproducción y las descargas requieren un cifrado válido.
+
+El cifrado resalta el acorde activo. Cambiar de sección conserva el texto y la comparación, y detiene el audio. El PDF respeta los saltos escritos, distribuye hasta cuatro compases por renglón y muestra cada posición una sola vez con sus enarmonías. Las [exportaciones de sonido y notas](audio.md#progresiones) siguen el ritmo de la reproducción.
 
 ## Decisiones de interacción
 

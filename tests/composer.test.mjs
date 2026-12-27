@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { positions } from '../src/data/chords/catalog.ts'
 import { parseChart } from '../src/lib/music/song.ts'
+import { midiNumber, sounding } from '../src/lib/music/strings.ts'
 import { audioContext, sampleBank } from '../src/lib/audio/samples.ts'
 import { planSong } from '../src/lib/audio/song-plan.ts'
 import { playSong, renderMidi, renderWav } from '../src/lib/audio/composer.ts'
@@ -10,18 +12,51 @@ function song(chart, mode = 'strum', bpm = 120) {
   return { title: 'Canción', author: '', bpm, mode, bars }
 }
 
-test('one downstroke or one equal-spaced arpeggio fits each chord, including thirds of a bar', () => {
+test('downstrokes still split the bar evenly with 7 ms between adjacent strings', () => {
   for (const bpm of [40, 83, 180]) {
-    for (const mode of ['strum', 'arpeggio']) {
-      const { steps, duration } = planSong(song('C | Dm G7 | E Ab7 D | F Fm F7 E7', mode, bpm))
-      assert.equal(duration, 960 / bpm)
-      assert.equal(steps.length, 10)
-      for (const [index, { start, length, attacks }] of steps.entries()) {
-        assert.ok(Math.abs(start + length - (steps[index + 1]?.start ?? duration)) < 1e-10)
-        const gap = mode === 'strum' ? 0.007 : length / attacks.length
-        for (const [i, { delay }] of attacks.entries()) {
-          assert.equal(delay, i * gap)
-          assert.ok(delay < length)
+    const { steps, duration } = planSong(song('C | Dm G7 | E Ab7 D | F Fm F7 E7', 'strum', bpm))
+    assert.equal(duration, 960 / bpm)
+    const counts = [1, 2, 2, 3, 3, 3, 4, 4, 4, 4]
+    assert.equal(steps.length, counts.length)
+    for (const [index, { start, length, attacks }] of steps.entries()) {
+      assert.ok(Math.abs(start + length - (steps[index + 1]?.start ?? duration)) < 1e-10)
+      assert.equal(length, 240 / bpm / counts[index])
+      for (const [i, { delay, release }] of attacks.entries()) {
+        assert.equal(delay, i * 0.007)
+        assert.equal(release, length)
+      }
+    }
+  }
+})
+
+test('arpeggios keep eight eighth notes per bar and change bass on whole beats', () => {
+  for (const bpm of [40, 83, 180]) {
+    const { steps, duration } = planSong(song('D | Am E | E7 Ab7 D | F Fm F7 E7', 'arpeggio', bpm))
+    assert.equal(duration, 960 / bpm)
+    assert.deepEqual(steps.map(s => s.attacks.length), [8, 4, 4, 2, 2, 4, 2, 2, 2, 2])
+    const attacks = steps.flatMap(s => s.attacks.map(a => s.start + a.delay))
+    for (const [i, time] of attacks.entries()) assert.ok(Math.abs(time - i * 30 / bpm) < 1e-10)
+    for (const [i, step] of steps.entries()) {
+      assert.ok(Math.abs(step.start + step.length - (steps[i + 1]?.start ?? duration)) < 1e-10)
+    }
+  }
+})
+
+test('all voicings use sounding strings, characteristic tones and clean re-attacks', () => {
+  for (const chord of positions) {
+    const notes = sounding(chord)
+    for (const count of [1, 2, 3, 4]) {
+      const { steps } = planSong(song(Array(count).fill(chord.symbol).join(' '), 'arpeggio'))
+      for (const { attacks, length } of steps) {
+        assert.equal(attacks.length, length * 4)
+        assert.equal(attacks[0].note.sample, notes[0].sample)
+        const intervals = attacks.map(({ note }) => (midiNumber(note) - midiNumber(notes[0])) % 12)
+        assert.ok(intervals.includes(chord.id.endsWith('7') ? 10 : chord.id.endsWith('m') ? 3 : 4))
+        for (const [i, { note, delay, release }] of attacks.entries()) {
+          assert.ok(notes.some(n => n.sample === note.sample))
+          const next = attacks.slice(i + 1).find(a => a.note.number === note.number)
+          assert.equal(release, next?.delay ?? length)
+          assert.ok(release > delay)
         }
       }
     }
@@ -69,8 +104,26 @@ test('MIDI format 0 carries tempo, meter, instrument, actual guitar voicings and
     [0, 144, 50, 88], [480, 144, 57, 88], [960, 144, 62, 88], [1440, 144, 66, 88],
   ])
   assert.deepEqual(events.slice(8, 12), [50, 57, 62, 66].map(n => [1920, 128, n, 0]))
-  assert.deepEqual(events.slice(12, 17).map(e => e[2]), [49, 56, 61, 65, 68])
+  assert.deepEqual(events.slice(12, 16).map(e => e[2]), [49, 61, 65, 68])
   assert.deepEqual(events.at(-1), [7680, 47, Buffer.alloc(0)])
+})
+
+test('MIDI releases each repeated key before its next attack on the same tick', async () => {
+  const events = await readMidi(renderMidi(song('D | Em C D7 | F Fm F7 E7', 'arpeggio', 83)))
+  const active = new Set()
+  let count = 0
+  for (const [tick, status, note] of events) {
+    if (status === 144) {
+      assert.equal(tick, 480 * count++)
+      assert.ok(!active.has(note))
+      active.add(note)
+    }
+    if (status === 128) assert.ok(active.delete(note))
+  }
+  assert.equal(count, 24)
+  assert.equal(active.size, 0)
+  assert.deepEqual(events.filter(e => e[0] === 1920), [[1920, 128, 50, 0], [1920, 144, 50, 88]])
+  assert.deepEqual(events.at(-1), [3 * 3840, 47, Buffer.alloc(0)])
 })
 
 test('MIDI preserves the strum and 64 exact bars independent of enharmonic spelling', async () => {
@@ -139,6 +192,32 @@ test('one pass highlights every chord, releases all strings and finishes once', 
   assert.deepEqual(starts[0], ['s4-f0', 0.035])
   assert.deepEqual(starts[4], ['s6-f0', 1.035])
   assert.deepEqual(stops.slice(0, 10), [...Array(4).fill(1.035), ...Array(6).fill(2.035)])
+})
+
+test('live and WAV arpeggios share attack and release times across chord changes', async t => {
+  const { starts, stops, painted, advance } = mockAudio(t)
+  const piece = song('D | Em C D7', 'arpeggio')
+  playSong(piece, false, i => painted.push(i), () => painted.push('end'), assert.fail)
+  await advance(4200)
+  assert.deepEqual(painted, [0, 1, 2, 3, 'end'])
+  assert.equal(starts.length, 16)
+  assert.deepEqual(starts.slice(8).map(([sample]) => sample),
+    ['s6-f0', 's3-f0', 's5-f3', 's1-f0', 's4-f0', 's3-f2', 's2-f1', 's1-f2'])
+  const liveEnds = stops.slice(0, 16)
+  assert.equal(liveEnds[0], starts[4][1])
+  globalThis.OfflineAudioContext = class {
+    destination = { context: audioContext() }
+    async startRendering() { return { getChannelData: () => new Float32Array(48000 * 4) } }
+  }
+  const before = stops.length
+  await renderWav(piece)
+  assert.equal(starts.length, 32)
+  for (let i = 0; i < 16; i++) {
+    assert.equal(starts[16 + i][0], starts[i][0])
+    assert.equal(starts[16 + i][1], i / 4)
+    assert.ok(Math.abs(starts[i][1] - 0.035 - i / 4) < 1e-10)
+    assert.ok(Math.abs(stops[before + i] - (liveEnds[i] - 0.035)) < 1e-10)
+  }
 })
 
 test('repeat can be switched on and off during the final chord', async t => {
@@ -258,6 +337,6 @@ test('offline WAV chunks join at chord boundaries without losing samples at odd 
   assert.equal(chunks, 2)
   await assert.rejects(renderWav(song('E'), () => false), { name: 'AbortError' })
   assert.equal(chunks, 2)
-  assert.equal(starts.length, 66)
+  assert.equal(starts.length, 40)
   assert.deepEqual(painted, [])
 })

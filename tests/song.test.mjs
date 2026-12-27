@@ -34,3 +34,42 @@ test('invalid input never produces a partial chart or silently changes time', ()
   assert.equal(parseChart('C|'.repeat(64)).bars.length, 64)
   assert.match(parseChart('C|'.repeat(65)).error, /64/)
 })
+
+test('the editor requires a real closing bar on every written system', () => {
+  const first = parseChart('Am | F  \n Dm | E7 |', true)
+  assert.equal(first.missingBar, true)
+  assert.deepEqual([first.system, first.measure, first.from, first.to], [1, 2, 6, 6])
+  const last = parseChart('C | Am |\r\nG♭m | D7', true)
+  assert.equal(last.missingBar, true)
+  assert.deepEqual([last.system, last.measure, last.from], [2, 4, 8])
+  assert.match(last.error, /barra de compás/)
+  const repaired = parseChart('C | Am |\nG♭m | D7 |', true)
+  assert.deepEqual(repaired.systemEnds, [2, 4])
+  assert.equal(repaired.bars.length, 4)
+})
+
+test('a correction selects the original spelling or the exact insertion point', () => {
+  const bad = parseChart('Am |\n|  G♯m | X7  |', true)
+  assert.equal(bad.system, 2)
+  assert.equal(bad.measure, 3)
+  assert.equal('|  G♯m | X7  |'.slice(bad.from, bad.to), 'X7')
+  assert.match(bad.error, /de A a G/)
+  assert.match(parseChart('AmG |', true).error, /espacio/)
+  assert.match(parseChart('Cmaj7 |', true).error, /catálogo/)
+  const extra = parseChart('C D E F G |', true)
+  assert.equal(extra.from, 8)
+  assert.equal(extra.to, extra.from)
+  assert.match(extra.error, /cuatro/)
+  assert.deepEqual(parseChart('C D E F | G |', true).systemEnds, [2])
+})
+
+test('blank systems, missing chords and excess measures never play a partial score', () => {
+  for (const line of ['', '  ', '|', '||', 'C || G |', 'C | |']) {
+    const result = parseChart('D |\n' + line, true)
+    assert.equal(result.system, 2)
+    assert.match(result.error, /Falta un acorde/)
+    assert.ok(!('bars' in result))
+  }
+  assert.equal(parseChart('A |'.repeat(64), true).bars.length, 64)
+  assert.equal(parseChart('A |'.repeat(65), true).measure, 65)
+})

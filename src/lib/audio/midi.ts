@@ -26,10 +26,14 @@ export function renderMidi(song: Song): Blob {
   event(0, 0xff, 0x51, 3, tempo >> 16, tempo >> 8 & 255, tempo & 255)
   event(0, 0xff, 0x58, 4, 4, 2, 24, 8)
   event(0, 0xc0, 24)
-  for (const { start, length, attacks } of planSong(song).steps) {
-    for (const { note, delay } of attacks) event(ticks(start + delay), 0x90, midiNumber(note), 88)
-    // Release even strings omitted by the next chord, before its first attack.
-    for (const { note } of attacks) event(ticks(start + length), 0x80, midiNumber(note), 0)
+  for (const { start, attacks } of planSong(song).steps) {
+    const events = attacks.flatMap(({ note, delay, release }) => [
+      { tick: ticks(start + delay), status: 0x90, key: midiNumber(note) },
+      { tick: ticks(start + release), status: 0x80, key: midiNumber(note) },
+    ])
+    // Note Off (0x80) must precede Note On (0x90) on a repeated string.
+    events.sort((a, b) => a.tick - b.tick || a.status - b.status)
+    for (const { tick, status, key } of events) event(tick, status, key, status === 0x90 ? 88 : 0)
   }
   event(last, 0xff, 0x2f, 0)
   const header = new Uint8Array([

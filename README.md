@@ -6,17 +6,20 @@ Abre en **Am · La menor**, en silencio y con la tablatura visible. En **Explora
 
 ## Para crear
 
-En **Crear** (`#crear`), escribe un cifrado y pulsa **Escuchar**. Para probar un cambio, sustituye Am por A7 en el segundo compás y escucha la llegada a Dm.
+En **Crear** (`#crear`), el mismo cifrado sirve para escribir y seguir la reproducción. Al tocar un acorde se selecciona en su línea. En este ejemplo se puede cambiar Am por A7 y pulsar **Escuchar** para oír la llegada a Dm.
 
 ```text
-C | Am | Dm G7 | C |
+C | Am |
+Dm G7 | C |
 ```
 
-- Una barra vertical o un salto de línea separa compases de 4/4. Los espacios reparten cada compás entre uno y cuatro acordes. En el ejemplo, Dm y G7 duran dos pulsos cada uno. El límite es de 64 compases.
-- Se admiten `Db`, `D♭`, `C#` y `C♯`, entre otras grafías del catálogo. El selector de enarmonía reescribe el cifrado. Los botones del editor insertan los signos en el cursor.
-- Elige **Rasgueo** o **Arpegio** y entre 40 y 180 BPM. El **Metrónomo** empieza activado y acentúa el primer pulso de cada compás. Puedes silenciarlo y reactivarlo sin interrumpir la guitarra. Cambiar los acordes, la interpretación o el tempo detiene la reproducción.
-- En **Compases**, pulsa las flechas de **Repetir** junto a la doble barra final. Aparecerán los dos puntos de repetición y la progresión volverá al inicio al terminar cada vuelta. Pulsa otra vez para terminar al final de la vuelta actual.
-- Escribe un título y autor opcionales. El PDF incluye los diagramas y muestra la barra de repetición si está activada. El WAV y el MIDI contienen una vuelta sin metrónomo. El navegador genera los archivos en el dispositivo. El texto se conserva al alternar secciones y se pierde al recargar o cerrar la página.
+- Cada línea forma un sistema. Los espacios separan los acordes y `|` cierra cada compás, incluido el último de cada sistema. Se admiten hasta 64 compases de uno a cuatro acordes y grafías como `Db`, `D♭`, `C#` y `C♯`.
+- **Limpiar** detiene el audio y deja el primer sistema en blanco. **Deshacer** restaura la progresión hasta que se edite el cifrado o se añada una línea. Se conservan el título, el autor y el tempo.
+- **+ Sistema** o Enter añaden una línea. También se pueden pegar varias a la vez. Retroceso elimina una línea vacía si queda otra.
+- Si el cifrado está incompleto, **Escuchar** indica el sistema y el compás. **Corregir** lleva al texto y **Añadir barra** completa el cierre que falte. Las descargas se habilitan al corregir el cifrado.
+- **Rasgueo** reparte el compás por igual. **Arpegio** toca dos corcheas por pulso. Con tres acordes reparte los pulsos en 1 + 1 + 2. En el ejemplo, Dm y G7 duran dos pulsos cada uno en ambos modos.
+- El tempo admite de 40 a 180 BPM. El **Metrónomo** empieza activado, acentúa el primer pulso y se puede silenciar durante la reproducción. Las flechas de **Repetir** junto a la doble barra final activan el bucle. Al desactivarlo, termina la vuelta actual.
+- El PDF conserva los saltos de sistema, los diagramas y el signo de repetición si está activo. El WAV y el MIDI incluyen una vuelta sin metrónomo. El título y el autor son opcionales. Los archivos se generan en el dispositivo. El texto se conserva al cambiar de sección y se pierde al recargar o cerrar la página.
 
 ## Para practicar
 
