@@ -155,60 +155,68 @@
     </main>
 
     <main class="page-width composer" id="composer" aria-label="Crear una progresión" tabindex="-1" hidden>
-      <section class="writing" aria-labelledby="write-heading">
-        <h2 class="sr-only" id="write-heading">Escribe tu progresión</h2>
-        <label class="song-title">
-          <input id="song-title" aria-label="Título" placeholder="Mi progresión" maxlength="60" autocomplete="off" />
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4ZM14 6l4 4"/></svg>
-        </label>
-        <input id="song-author" aria-label="Autor" placeholder="Autor (opcional)" maxlength="60" autocomplete="off" />
-        <div class="write-heading">
-          <label for="score">Cifrado</label>
-          <div id="inserts" role="group" aria-label="Insertar en el cifrado">
-            <button aria-label="Insertar bemol">♭</button>
-            <button aria-label="Insertar sostenido">♯</button>
-            <button aria-label="Insertar barra de compás">|</button>
-          </div>
+      <section class="writing" aria-label="Cifrado interactivo">
+        <div class="song-heading">
+          <label class="song-title">
+            <input id="song-title" aria-label="Título" placeholder="Mi progresión" maxlength="60" autocomplete="off" />
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4ZM14 6l4 4"/></svg>
+          </label>
+          <input id="song-author" aria-label="Autor" placeholder="Autor (opcional)" maxlength="60" autocomplete="off" />
         </div>
-        <textarea id="score" rows="3" aria-describedby="score-help score-error" placeholder="C | Am | Dm G7 | C |"
-          spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off">Am | F | C     | G  |
-Am | F | Dm E7 | Am |</textarea>
-        <p id="score-error" role="status"></p>
-        <p id="score-help">Usa <b>|</b> o un salto de línea para cambiar de compás. Separa con espacios hasta cuatro acordes para repartir los pulsos.</p>
-        <div class="song-settings">
-          <div class="segmented" role="group" aria-label="Interpretación">
-            <button id="strum-mode" aria-pressed="true">Rasgueo</button>
-            <button id="arp-mode" aria-pressed="false">Arpegio</button>
-          </div>
-          <div class="song-tempo">
-            <button id="song-slower" aria-label="Bajar tempo">−</button>
-            <label><input type="number" inputmode="numeric" id="song-bpm" min="40" max="180" value="90" required aria-label="Tempo en BPM" /> BPM</label>
-            <button id="song-faster" aria-label="Subir tempo">+</button>
-          </div>
-        </div>
-      </section>
-      <section class="listening" aria-labelledby="listen-heading">
-        <div class="measure-heading">
-          <h2 id="listen-heading">Compases</h2>
+        <div class="score-heading">
           <span id="song-info"></span>
+          <div id="inserts" role="group" aria-label="Editar el cifrado">
+            <button class="sign" aria-label="Insertar bemol" title="Bemol">♭</button>
+            <button class="sign" aria-label="Insertar sostenido" title="Sostenido">♯</button>
+            <button class="sign" aria-label="Insertar barra de compás" title="Barra de compás">|</button>
+            <button id="add-system" aria-label="Añadir sistema"><span aria-hidden="true">+</span> Sistema</button>
+            <button id="clear-score" title="Limpiar el cifrado">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+              <span>Limpiar</span>
+            </button>
+          </div>
         </div>
-        <ol id="measures" tabindex="0" aria-label="Secuencia de acordes en cuatro por cuatro"></ol>
+        <ol id="measures" aria-label="Cifrado en cuatro por cuatro"></ol>
+        <template id="system-template">
+          <li class="system">
+            <textarea rows="1" aria-describedby="score-help" spellcheck="false" autocorrect="off"
+              autocapitalize="off" autocomplete="off" placeholder="Escribe un acorde"></textarea>
+            <button class="finish-line" tabindex="-1" aria-label="Terminar edición" title="Listo">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+            </button>
+            <div class="staff"></div>
+          </li>
+        </template>
         <button id="loop-song" class="outline" aria-label="Repetir" title="Repetir la progresión" aria-pressed="false">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/></svg>
         </button>
-        <div class="song-controls">
-          <button id="play-song" class="primary">
-            <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.2c0-1.4 1.4-2.2 2.7-1.5L21 10.6c1.1.6 1.1 2.2 0 2.9l-13.3 8c-1.3.7-2.7-.1-2.7-1.5Z"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-            <span>Escuchar</span>
-          </button>
-          <button id="song-click" class="outline" aria-pressed="true">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2 10h4l5-4v12l-5-4H2z"/>
-              <path class="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
-              <path class="muted" d="m15 9 6 6m0-6-6 6"/>
-            </svg>
-            Metrónomo
-          </button>
+        <p id="score-help">Toca un acorde para editarlo. Separa los acordes con espacios y cierra cada sistema con <b>|</b>.</p>
+        <div class="transport">
+          <div class="song-settings">
+            <div class="segmented" role="group" aria-label="Interpretación">
+              <button id="strum-mode" aria-pressed="true">Rasgueo</button>
+              <button id="arp-mode" aria-pressed="false">Arpegio</button>
+            </div>
+            <div class="song-tempo">
+              <button id="song-slower" aria-label="Bajar tempo">−</button>
+              <label><input type="number" inputmode="numeric" id="song-bpm" min="40" max="180" value="90" required aria-label="Tempo en BPM" /> BPM</label>
+              <button id="song-faster" aria-label="Subir tempo">+</button>
+            </div>
+          </div>
+          <div class="song-controls">
+            <button id="play-song" class="primary">
+              <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.2c0-1.4 1.4-2.2 2.7-1.5L21 10.6c1.1.6 1.1 2.2 0 2.9l-13.3 8c-1.3.7-2.7-.1-2.7-1.5Z"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+              <span>Escuchar</span>
+            </button>
+            <button id="song-click" class="outline" aria-pressed="true">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 10h4l5-4v12l-5-4H2z"/>
+                <path class="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+                <path class="muted" d="m15 9 6 6m0-6-6 6"/>
+              </svg>
+              Metrónomo
+            </button>
+          </div>
         </div>
         <p role="status" id="play-status"></p>
         <p role="status" id="song-click-warning" hidden>No se pudo cargar el metrónomo. La guitarra sigue sonando.</p>
@@ -235,6 +243,18 @@ Am | F | Dm E7 | Am |</textarea>
         GitHub<span class="sr-only"> · Repositorio de Guitar Chords (abre otra pestaña)</span>
       </a>
     </footer>
+
+    <dialog id="score-issue" aria-labelledby="issue-title" aria-describedby="issue-detail">
+      <div class="dialog-top">
+        <h2 id="issue-title"></h2>
+        <button class="close" aria-label="Cerrar aviso">×</button>
+      </div>
+      <p id="issue-detail"></p>
+      <div class="issue-actions">
+        <button class="outline" id="fix-score">Corregir</button>
+        <button class="primary" id="close-bar">Añadir barra |</button>
+      </div>
+    </dialog>
 
     <dialog id="tuner" aria-labelledby="tuner-title" aria-describedby="tuner-help">
       <div class="dialog-top">
@@ -272,8 +292,10 @@ Am | F | Dm E7 | Am |</textarea>
         <p>Busca su nota y elige la posición. La letra es el cifrado internacional. Por ejemplo, <strong>Am</strong> significa La menor y <strong>G7</strong>, Sol séptima.</p>
         <p>Con <strong>♭</strong> y <strong>♯</strong> puedes cambiar el nombre de la misma posición. Prueba Re♭ y Do♯. Se tocan igual y suenan igual. Las notas de cada acorde se escriben según su función, incluso cuando necesitan dos bemoles o dos sostenidos.</p>
         <h3>Crear una progresión</h3>
-        <p>En <strong>Crear</strong> escribe, por ejemplo, <strong>C | Am | Dm G7 | C</strong>. Cada compás tiene cuatro pulsos. Dm y G7 comparten el tercero a dos pulsos cada uno. Prueba a cambiar Am por A7 y vuelve a escuchar.</p>
-        <p>Usa una barra o cambia de línea para empezar otro compás. Puedes escribir hasta 64 compases de uno a cuatro acordes. Se admiten b y # además de ♭ y ♯. Los botones de enarmonía también cambian el texto del cifrado.</p>
+        <p>Pulsa <strong>Limpiar</strong> para empezar desde cero. Si cambias de idea, toca <strong>Deshacer</strong> antes de escribir o añadir un sistema. Se conservan el título, el autor y el tempo.</p>
+        <p>En <strong>Crear</strong> toca un acorde para cambiarlo en su propio sistema. Prueba <strong>C | Am | Dm G7 | C |</strong>. Cada compás tiene cuatro pulsos. Dm y G7 comparten el tercero a dos pulsos cada uno. Prueba a cambiar Am por A7 y vuelve a escuchar.</p>
+        <p>Separa los acordes con espacios y cierra cada compás con <strong>|</strong>, incluido el último de cada línea. Pulsa <strong>+ Sistema</strong> para añadir una línea o pega varias a la vez. Puedes escribir hasta 64 compases de uno a cuatro acordes. Si algo falta, pulsa <strong>Escuchar</strong> para localizarlo. Se admiten b y # además de ♭ y ♯. Los botones de enarmonía también cambian el texto del cifrado.</p>
+        <p>En <strong>Arpegio</strong> se tocan dos notas por pulso. Con tres acordes, el último dura dos pulsos. En <strong>Rasgueo</strong> el tiempo se reparte por igual.</p>
         <p>Elige un tempo de 40 a 180 BPM. El <strong>Metrónomo</strong> empieza activado. Púlsalo para silenciarlo o volver a oírlo sin detener la guitarra.</p>
         <p>Pulsa las flechas de <strong>Repetir</strong> junto a la barra final. Los dos puntos indican que volverás al primer compás. Si desactivas la repetición, la vuelta termina en la doble barra. Editar los acordes, el tempo o la interpretación detiene el sonido. Puedes ir a Explorar y volver sin perder el texto.</p>
         <p>El título y el autor son opcionales. Descarga el audio en WAV, el cifrado con diagramas en PDF o las notas en MIDI para seguir editando. El PDF refleja la barra de repetición. El WAV y el MIDI duran una vuelta y no incluyen el metrónomo.</p>

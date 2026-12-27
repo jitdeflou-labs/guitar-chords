@@ -6,26 +6,25 @@ import { isInBackground } from './page.ts'
 
 export { renderMidi } from './midi.ts'
 
-type Step = { start: number, length: number, attacks: { sample: Sample, delay: number }[] }
+type Attack = { sample: Sample, delay: number, release: number }
 
 async function prepare(song: Song) {
   const bank = sampleBank()
   const { steps, duration } = planSong(song)
-  const loaded = await Promise.all(steps.map(async ({ start, length, attacks }): Promise<Step> => ({
-    start, length,
-    attacks: await Promise.all(attacks.map(async ({ note, delay }) => ({
-      sample: await bank.load(note), delay,
+  const loaded = await Promise.all(steps.map(async ({ start, attacks }) => ({
+    start,
+    attacks: await Promise.all(attacks.map(async ({ note, delay, release }) => ({
+      sample: await bank.load(note), delay, release,
     }))),
   })))
   return { steps: loaded, duration }
 }
 
-// Use the same sound graph for listening and exporting. Turn off every string
-// at the next chord boundary, including strings omitted by the new position.
-function sound(output: AudioNode, step: Omit<Step, 'start'>, start: number, voices?: Set<AudioBufferSourceNode>) {
-  const end = start + step.length
-  for (const { sample, delay } of step.attacks) {
+// Use the same sound graph and string releases for listening and exporting.
+function sound(output: AudioNode, attacks: Attack[], start: number, voices?: Set<AudioBufferSourceNode>) {
+  for (const { sample, delay, release } of attacks) {
     const when = start + delay
+    const end = start + release
     const source = output.context.createBufferSource()
     const level = output.context.createGain()
     // Each take is peak-limited to 0.24. Leave headroom for up to six strings.
@@ -124,7 +123,7 @@ export function playSong(
         // A busy main thread may miss a deadline. Resume without a burst of old attacks.
         if (origin + step.start < now) origin = now + 0.012 - step.start
         const when = origin + step.start
-        sound(bus, step, when, voices)
+        sound(bus, step.attacks, when, voices)
         const current = index++
         paint = window.setTimeout(() => { if (!stopped) onStep(current) }, (when - now) * 1000)
       }
@@ -137,7 +136,7 @@ export function playSong(
         const when = origin + beat * period
         if (enabled && beat < beatCount && when <= now + 0.1) {
           const sample = clickSample(tick, beat % beatsPerBar)
-          sound(clicks, { length: tick.duration, attacks: [{ sample, delay: 0 }] }, when, voices)
+          sound(clicks, [{ sample, delay: 0, release: tick.duration }], when, voices)
           beat++
         }
       }
@@ -184,7 +183,7 @@ export async function renderWav(song: Song, isCurrent = () => true): Promise<Blo
     const end = steps[next]?.start ?? duration
     const frames = Math.round(end * rate) - Math.round(start * rate)
     const context = new OfflineAudioContext(1, frames, rate)
-    for (const step of steps.slice(first, next)) sound(context.destination, step, step.start - start)
+    for (const step of steps.slice(first, next)) sound(context.destination, step.attacks, step.start - start)
     const samples = (await context.startRendering()).getChannelData(0)
     const pcm = new DataView(new ArrayBuffer(frames * 2))
     for (let i = 0; i < frames; i++) {

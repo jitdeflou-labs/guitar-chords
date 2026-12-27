@@ -26,7 +26,10 @@ La primera posición, Am, prepara cinco grabaciones que suman 297 520 bytes en O
 
 ## Progresiones
 
-Crear comparte el banco de guitarra y el contexto de audio de Explorar. La reproducción y las exportaciones usan la misma secuencia de ataques. El rasgueo mantiene los 7 ms entre cuerdas. El arpegio asciende desde el bajo con ataques equidistantes dentro de la duración de cada acorde. Las cuerdas se apagan al cambiar de posición.
+Crear comparte el banco de guitarra y el contexto de audio de Explorar. La reproducción, el WAV y el MIDI usan los mismos tiempos de ataque y apagado. Cada cuerda suena hasta que se vuelve a pulsar o cambia el acorde.
+
+- **Rasgueo** reparte el compás por igual entre los acordes y separa los ataques de las cuerdas por 7 ms.
+- **Arpegio** mantiene dos corcheas por pulso con cualquier digitación. Cada acorde comienza en su bajo. Si dura un pulso, sigue la tercera o la séptima dominante. Si dura dos, el arpegio asciende por tres cuerdas. Si ocupa el compás, vuelve al registro grave en el tercer pulso y desciende por las voces agudas. Con tres acordes, los cambios caen en los pulsos 1, 2 y 3 y el último acorde se mantiene hasta el final del compás.
 
 - **WAV.** Se renderiza una vuelta de audio mono PCM de 16 bits a 48 kHz. El procesamiento por bloques limita la memoria temporal. El corte se hace entre acordes y se redondean los tiempos acumulados para mantener la duración total.
 - **MIDI.** Un archivo de formato 0 incluye una pista, compás de 4/4, tempo, programa de guitarra de nailon y eventos de inicio y fin de cada nota a 960 pulsos por negra. El instrumento del reproductor determina el timbre.

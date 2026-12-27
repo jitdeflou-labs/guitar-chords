@@ -1,7 +1,8 @@
 import type { Spelling } from '../data/chords/catalog.ts'
 import { playSong, renderMidi, renderWav } from '../lib/audio/composer.ts'
 import { renderChart } from '../lib/chart.ts'
-import { parseChart, respell, type Song } from '../lib/music/song.ts'
+import { parseChart, type Song } from '../lib/music/song.ts'
+import { bindScore } from './score.ts'
 import { element } from './ui.ts'
 
 const input = (id: string) => element<HTMLInputElement>(id)
@@ -10,7 +11,6 @@ const button = (id: string) => element<HTMLButtonElement>(id)
 export function bindComposer() {
   const title = input('#song-title')
   const author = input('#song-author')
-  const score = element<HTMLTextAreaElement>('#score')
   const tempo = input('#song-bpm')
   const slower = button('#song-slower')
   const faster = button('#song-faster')
@@ -20,9 +20,10 @@ export function bindComposer() {
   const repeat = button('#loop-song')
   const click = button('#song-click')
   const warning = element('#song-click-warning')
-  const chart = element('#measures')
   const info = element('#song-info')
-  const problem = element('#score-error')
+  const problem = element<HTMLDialogElement>('#score-issue')
+  const fix = button('#fix-score')
+  const closeBar = button('#close-bar')
   const status = element('#play-status')
   const downloads = element('#download-status')
   const formats = document.querySelectorAll<HTMLButtonElement>('#formats button')
@@ -31,7 +32,8 @@ export function bindComposer() {
   let repeating = false
   let audible = true
   let cancel: (() => void) | undefined
-  let steps: HTMLElement[] = []
+  const score = bindScore(update, stop)
+  let systemEnds: number[] = []
   let current = -1
   let rendering = false
   let revision = 0
@@ -45,17 +47,9 @@ export function bindComposer() {
   }
 
   function highlight(index: number) {
-    steps[current]?.removeAttribute('aria-current')
     current = index
-    const step = steps[current]
-    if (!step) return
-    status.textContent = ''
-    step.setAttribute('aria-current', 'step')
-    // Scroll only the chart, never the whole page or the editor.
-    const row = step.closest('li')!
-    if (row.offsetTop < chart.scrollTop) chart.scrollTop = row.offsetTop
-    const bottom = row.offsetTop + row.offsetHeight
-    if (bottom > chart.scrollTop + chart.clientHeight) chart.scrollTop = bottom - chart.clientHeight
+    score.highlight(index)
+    if (index >= 0) status.textContent = ''
   }
 
   function stop() {
@@ -70,27 +64,6 @@ export function bindComposer() {
     status.textContent = ''
   }
 
-  function drawBars() {
-    const rows = bars.map((bar, index) => {
-      const row = document.createElement('li')
-      const count = document.createElement('small')
-      count.textContent = String(index + 1)
-      row.append(count)
-      for (const chord of bar) {
-        const step = document.createElement('b')
-        step.textContent = chord.symbol
-        row.append(step)
-      }
-      return row
-    })
-    // Keep one control attached to the ending, including on partial systems.
-    rows.at(-1)?.append(repeat)
-    chart.replaceChildren(...rows)
-    steps = [...chart.querySelectorAll('b')]
-    chart.hidden = !bars.length
-    highlight(current)
-  }
-
   function clearDownload() {
     revision++
     if (url) URL.revokeObjectURL(url)
@@ -99,18 +72,16 @@ export function bindComposer() {
   }
 
   function enableActions() {
-    play.disabled = !bars.length || !tempo.validity.valid
-    for (const format of formats) format.disabled = play.disabled || rendering
+    for (const format of formats) format.disabled = !bars.length || !tempo.validity.valid || rendering
   }
 
   function update(keepPlaying = false) {
     if (!keepPlaying) stop()
     clearDownload()
-    const result = parseChart(score.value)
+    const result = parseChart(score.text(), true)
+    systemEnds = 'bars' in result ? result.systemEnds : []
     bars = 'bars' in result ? result.bars : []
     const valid = tempo.validity.valid
-    problem.textContent = 'error' in result ? result.error : valid ? '' : 'Elige un tempo entero de 40 a 180 BPM.'
-    score.setAttribute('aria-invalid', String(!bars.length))
     tempo.setAttribute('aria-invalid', String(!valid))
     slower.disabled = tempo.valueAsNumber <= 40
     faster.disabled = tempo.valueAsNumber >= 180
@@ -118,13 +89,13 @@ export function bindComposer() {
     arp.setAttribute('aria-pressed', String(mode === 'arpeggio'))
     const duration = Math.round(240 * bars.length / tempo.valueAsNumber)
     const clock = `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}`
-    info.textContent = valid && bars.length ? `${bars.length} × 4/4 · ${clock}` : '4/4'
-    drawBars()
+    info.textContent = valid && bars.length ? `${bars.length} ${bars.length === 1 ? 'compás' : 'compases'} · ${clock}` : 'Cifrado'
+    if (keepPlaying) highlight(current)
     enableActions()
   }
 
   title.oninput = author.oninput = clearDownload
-  score.oninput = tempo.oninput = () => update()
+  tempo.oninput = () => update()
   slower.onclick = () => { tempo.stepDown(); update() }
   faster.onclick = () => { tempo.stepUp(); update() }
   strum.onclick = () => { if (mode !== 'strum') { mode = 'strum'; update() } }
@@ -139,17 +110,32 @@ export function bindComposer() {
     audible = !audible
     click.setAttribute('aria-pressed', String(audible))
   }
-  for (const insert of document.querySelectorAll<HTMLButtonElement>('#inserts button')) {
-    insert.onclick = () => {
-      score.focus()
-      const sign = insert.textContent!
-      score.setRangeText(sign === '|' ? ' | ' : sign, score.selectionStart, score.selectionEnd, 'end')
-      update()
+
+  function warn() {
+    const result = parseChart(score.text(), true)
+    const issue = 'error' in result ? result : undefined
+    element('#issue-title').textContent = issue ? `Revisa el sistema ${issue.system}` : 'Revisa el tempo'
+    element('#issue-detail').textContent = issue?.error ?? 'Elige un número entero de 40 a 180 BPM.'
+    closeBar.hidden = !issue?.missingBar
+    function correct(insert: boolean) {
+      problem.close()
+      if (issue) score.correct(issue, insert)
+      else tempo.focus()
     }
+    fix.textContent = issue?.missingBar ? 'Editar' : 'Corregir'
+    fix.onclick = () => correct(false)
+    problem.querySelector<HTMLButtonElement>('.close')!.onclick = () => correct(false)
+    problem.oncancel = event => { event.preventDefault(); correct(false) }
+    closeBar.onclick = () => correct(true)
+    problem.showModal()
+    const action = closeBar.hidden ? fix : closeBar
+    action.focus()
   }
 
   play.onclick = () => {
     if (cancel) return stop()
+    score.finish()
+    if (!bars.length || !tempo.validity.valid) return warn()
     play.classList.add('running')
     element('#play-song span').textContent = 'Detener'
     status.textContent = 'Preparando el sonido…'
@@ -172,7 +158,7 @@ export function bindComposer() {
     downloads.textContent = 'Preparando el archivo…'
     try {
       const blob = format === 'wav' ? await renderWav(song, () => requested === revision)
-        : format === 'pdf' ? renderChart(song, repeating) : renderMidi(song)
+        : format === 'pdf' ? renderChart(song, repeating, systemEnds) : renderMidi(song)
       // Editing or navigating away invalidates any pending offline render.
       if (requested !== revision) return
       const link = document.createElement('a')
@@ -198,11 +184,7 @@ export function bindComposer() {
     stop,
     leave() { stop(); clearDownload() },
     spell(spelling: Spelling) {
-      const text = respell(score.value, spelling)
-      if (text === score.value) return
-      const { selectionStart, selectionEnd } = score
-      score.value = text
-      score.setSelectionRange(selectionStart, selectionEnd)
+      score.spell(spelling)
       update(true)
     },
   }

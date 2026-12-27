@@ -79,7 +79,7 @@ function header(song: Song, page: Page) {
   return song.author ? 132 : 114
 }
 
-export function renderChart(song: Song, repeat = false): Blob {
+export function renderChart(song: Song, repeat = false, systemEnds: readonly number[] = []): Blob {
   const pages: Page[] = []
   let page = new Page()
   let y = 0
@@ -92,19 +92,22 @@ export function renderChart(song: Song, repeat = false): Blob {
   // Never split a row or a diagram over a page break.
   // Reserve the meter column on every system to keep the bars aligned.
   const systemLeft = margin + 24
-  const barWidth = (width - 24) / 4
+  const barsPerSystem = 4
+  const barWidth = (width - 24) / barsPerSystem
+  let column = 0
   song.bars.forEach((bar, index) => {
-    if (index % 4 === 0) {
+    if (column === 0) {
       if (!index || y + 54 > 738) nextPage()
       if (!index) {
         page.label('4/4', () => {
           page.text('4', margin + 5, y + 20, 23, 3, green)
           page.text('4', margin + 5, y + 38, 23, 3, green)
         })
+      } else {
+        page.line(systemLeft, y, systemLeft, y + 44, 1, green)
       }
-      page.line(systemLeft, y, systemLeft, y + 44, 1, green)
     }
-    const left = systemLeft + index % 4 * barWidth
+    const left = systemLeft + column * barWidth
     const right = left + barWidth
     const last = index === song.bars.length - 1
     const ending = last ? (repeat ? 15 : 5) : 0
@@ -120,7 +123,11 @@ export function renderChart(song: Song, repeat = false): Blob {
     if (last && repeat) {
       for (const cy of [y + 16, y + 28]) page.line(right - 10, cy, right - 10, cy, 4, green, true)
     }
-    if (last || index % 4 === 3) y += 54
+    column++
+    if (last || column === barsPerSystem || systemEnds.includes(index + 1)) {
+      column = 0
+      y += 54
+    }
   })
 
   // Keep both written names if the same shape occurs as e.g. C♯ and D♭.
