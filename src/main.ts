@@ -193,14 +193,14 @@ element('#add-chord').addEventListener('click', () => {
 
 element('#open-guide').addEventListener('click', () => {
   stopPractice()
-  composer.stop()
+  composer.stop(true)
   guide.showModal()
   guide.scrollTop = 0
 })
 
 element('#open-tuner').addEventListener('click', () => {
   cancelGesture()
-  composer.stop()
+  composer.stop(true)
   tuner.open()
 })
 
