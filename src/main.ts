@@ -4,6 +4,7 @@ import './styles/study.css'
 import './styles/tuner.css'
 import './styles/practice.css'
 import './styles/composer.css'
+import './styles/drums.css'
 import { bindComposer } from './components/composer.ts'
 import license from '../LICENSE?raw'
 import { family, position, roots, setSpelling, type PositionId, type Root } from './data/chords/catalog.ts'
@@ -192,14 +193,14 @@ element('#add-chord').addEventListener('click', () => {
 
 element('#open-guide').addEventListener('click', () => {
   stopPractice()
-  composer.stop()
+  composer.stop(true)
   guide.showModal()
   guide.scrollTop = 0
 })
 
 element('#open-tuner').addEventListener('click', () => {
   cancelGesture()
-  composer.stop()
+  composer.stop(true)
   tuner.open()
 })
 

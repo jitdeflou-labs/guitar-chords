@@ -34,6 +34,58 @@ test('a delayed scheduler does not fire missed beats in a burst', () => {
   assert.equal(clock.take(10, 2), undefined)
 })
 
+async function clickFixture(t) {
+  const { prepareClick } = await import(`../src/lib/audio/practice-loop.ts?case=${encodeURIComponent(t.name)}`)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const fired = [], samples = []
+  globalThis.window = {
+    setTimeout: (fn, ms) => setTimeout(() => { fired.push(ms); fn() }, ms),
+    clearTimeout,
+  }
+  globalThis.document = { baseURI: 'https://example.org/' }
+  t.after(() => { delete globalThis.window; delete globalThis.document })
+  const request = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true, arrayBuffer: async () => new ArrayBuffer(0),
+  }))
+  const context = { decodeAudioData: async () => 'click' }
+  const load = enabled => prepareClick(context, enabled, buffer => { samples.push(buffer) }, () => { samples.push('missing') })
+  return { load, request, samples, fired }
+}
+
+for (const fail of [false, true]) {
+  test(`a fast click ${fail ? 'failure and retry' : 'load and cache hit'} leaves no timeout`, async t => {
+    const { load, request, samples, fired } = await clickFixture(t)
+    if (fail) request.mock.mockImplementationOnce(async () => ({ ok: false }))
+    await load(true)
+    await load(true)
+    t.mock.timers.tick(6500)
+    assert.deepEqual(samples, [fail ? 'missing' : 'click', 'click'])
+    assert.equal(request.mock.callCount(), fail ? 2 : 1)
+    assert.deepEqual(fired, [])
+  })
+}
+
+test('a slow click unblocks at 650 ms, then reaches both the waiting and muted players', async t => {
+  const { load, request, samples, fired } = await clickFixture(t)
+  const response = Promise.withResolvers()
+  request.mock.mockImplementationOnce(() => response.promise)
+  assert.equal(load(false), undefined)
+  let ready = false
+  const waiting = load(true).then(() => { ready = true })
+  t.mock.timers.tick(649)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(ready, false)
+  t.mock.timers.tick(1)
+  await waiting
+  assert.deepEqual(samples, [])
+  response.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) })
+  await new Promise(resolve => setImmediate(resolve))
+  t.mock.timers.tick(6500)
+  assert.equal(request.mock.callCount(), 1)
+  assert.deepEqual(samples, ['click', 'click'])
+  assert.deepEqual(fired, [650])
+})
+
 // Record when Web Audio would start each voice. No audio hardware or network.
 async function session(t, clickAvailable) {
   // Each simulated page needs its own module-level click buffer, regardless of test order.

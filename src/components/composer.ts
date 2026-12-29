@@ -2,6 +2,7 @@ import type { Spelling } from '../data/chords/catalog.ts'
 import { playSong, renderMidi, renderWav } from '../lib/audio/composer.ts'
 import { renderChart } from '../lib/chart.ts'
 import { parseChart, type Song } from '../lib/music/song.ts'
+import { bindDrums } from './drums.ts'
 import { bindScore } from './score.ts'
 import { element } from './ui.ts'
 
@@ -32,15 +33,31 @@ export function bindComposer() {
   let repeating = false
   let audible = true
   let cancel: (() => void) | undefined
-  const score = bindScore(update, stop)
+  const score = bindScore(update, () => stop(true))
   let systemEnds: number[] = []
   let current = -1
   let rendering = false
   let revision = 0
   let url: string | undefined
 
+  const drums = bindDrums({
+    bpm: () => tempo.valueAsNumber, click: () => audible, changed: clearDownload, stop,
+    lock(busy) {
+      play.disabled = tempo.disabled = busy
+      tempoControls()
+      enableActions()
+    },
+  })
+
+  function tempoControls() {
+    slower.disabled = tempo.disabled || tempo.valueAsNumber <= 40
+    faster.disabled = tempo.disabled || tempo.valueAsNumber >= 180
+  }
+
   function snapshot(): Song {
+    const pattern = drums.pattern()
     return {
+      ...(pattern ? { drums: pattern } : {}),
       title: title.value.trim() || title.placeholder, author: author.value.trim(),
       bars, mode, bpm: tempo.valueAsNumber,
     }
@@ -52,9 +69,10 @@ export function bindComposer() {
     if (index >= 0) status.textContent = ''
   }
 
-  function stop() {
+  function stop(keepTake = false) {
     cancel?.()
     cancel = undefined
+    drums.stop(keepTake)
     highlight(-1)
     click.disabled = false
     click.setAttribute('aria-pressed', String(audible))
@@ -72,19 +90,21 @@ export function bindComposer() {
   }
 
   function enableActions() {
-    for (const format of formats) format.disabled = !bars.length || !tempo.validity.valid || rendering
+    for (const format of formats) format.disabled = !bars.length || !tempo.validity.valid || tempo.disabled || rendering
   }
 
-  function update(keepPlaying = false) {
-    if (!keepPlaying) stop()
+  function update(change: 'tempo' | 'mode' | 'edit' | 'clear' | 'spelling' = 'tempo') {
+    const keepPlaying = change === 'spelling' ||
+      (drums.isRecording() && (change === 'mode' || change === 'clear'))
+    if (!keepPlaying) stop(change === 'edit')
     clearDownload()
     const result = parseChart(score.text(), true)
     systemEnds = 'bars' in result ? result.systemEnds : []
     bars = 'bars' in result ? result.bars : []
     const valid = tempo.validity.valid
     tempo.setAttribute('aria-invalid', String(!valid))
-    slower.disabled = tempo.valueAsNumber <= 40
-    faster.disabled = tempo.valueAsNumber >= 180
+    tempoControls()
+    drums.update(valid)
     strum.setAttribute('aria-pressed', String(mode === 'strum'))
     arp.setAttribute('aria-pressed', String(mode === 'arpeggio'))
     const duration = Math.round(240 * bars.length / tempo.valueAsNumber)
@@ -98,8 +118,8 @@ export function bindComposer() {
   tempo.oninput = () => update()
   slower.onclick = () => { tempo.stepDown(); update() }
   faster.onclick = () => { tempo.stepUp(); update() }
-  strum.onclick = () => { if (mode !== 'strum') { mode = 'strum'; update() } }
-  arp.onclick = () => { if (mode !== 'arpeggio') { mode = 'arpeggio'; update() } }
+  strum.onclick = () => { if (mode !== 'strum') { mode = 'strum'; update('mode') } }
+  arp.onclick = () => { if (mode !== 'arpeggio') { mode = 'arpeggio'; update('mode') } }
   repeat.onclick = () => {
     repeating = !repeating
     repeat.setAttribute('aria-pressed', String(repeating))
@@ -134,6 +154,7 @@ export function bindComposer() {
 
   play.onclick = () => {
     if (cancel) return stop()
+    stop()
     score.finish()
     if (!bars.length || !tempo.validity.valid) return warn()
     play.classList.add('running')
@@ -146,7 +167,7 @@ export function bindComposer() {
       click.disabled = true
       click.setAttribute('aria-pressed', 'false')
       warning.hidden = false
-    })
+    }, drums.follow)
   }
 
   async function download(format: string) {
@@ -185,7 +206,7 @@ export function bindComposer() {
     leave() { stop(); clearDownload() },
     spell(spelling: Spelling) {
       score.spell(spelling)
-      update(true)
+      update('spelling')
     },
   }
 }

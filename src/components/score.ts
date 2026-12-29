@@ -4,7 +4,7 @@ import { element } from './ui.ts'
 
 // Each written line owns its text, including any unfinished bar. Only the
 // selected system turns into a native editor. Its neighbours stay in place.
-export function bindScore(onChange: () => void, stop: () => void) {
+export function bindScore(onChange: (change: 'edit' | 'clear') => void, stop: () => void) {
   const sheet = element('#measures')
   const template = element<HTMLTemplateElement>('#system-template')
   const loop = element('#loop-song')
@@ -18,7 +18,7 @@ export function bindScore(onChange: () => void, stop: () => void) {
   function changed() {
     undo = undefined
     draw()
-    onChange()
+    onChange('edit')
   }
 
   function focus(field: HTMLTextAreaElement, from: number, to = from) {
@@ -83,7 +83,8 @@ export function bindScore(onChange: () => void, stop: () => void) {
     if (after) after.after(system)
     else sheet.append(system)
     field.onfocus = () => {
-      stop()
+      // Clear focuses the blank system. The first input is the actual edit.
+      if (!undo) stop()
       active = field
     }
     const done = system.querySelector('button')!
@@ -128,7 +129,7 @@ export function bindScore(onChange: () => void, stop: () => void) {
     for (const line of lines) insertLine(line)
     active = fields()[0]!
     draw()
-    onChange()
+    onChange('clear')
     sheet.scrollTop = 0
     if (undo) focus(active, 0)
   }

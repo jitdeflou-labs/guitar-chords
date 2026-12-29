@@ -1,3 +1,4 @@
+import type { DrumPattern } from './drums.ts'
 import { position, positions, type Position, type Spelling } from '../../data/chords/catalog.ts'
 
 export type Song = {
@@ -6,6 +7,7 @@ export type Song = {
   bpm: number
   mode: 'strum' | 'arpeggio'
   bars: Position[][]
+  drums?: DrumPattern
 }
 
 // The same fingering can have two written names. Retain the writer's choice,

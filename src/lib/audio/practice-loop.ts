@@ -59,7 +59,7 @@ async function fetchClick(context: AudioContext) {
   }
 }
 
-// Both live players share the recording. A slow click can join later without
+// Live players share the recording. A slow click can join later without
 // blocking the guitar, including when enabled after playback has started.
 export function prepareClick(
   context: AudioContext, enabled: boolean, loaded: (buffer: AudioBuffer) => void, unavailable: () => void,
@@ -70,7 +70,9 @@ export function prepareClick(
   })
   const click = clickBuffer.then(loaded, unavailable)
   if (!enabled) return
-  return Promise.race([click, new Promise<void>(resolve => window.setTimeout(resolve, 650))])
+  let timer: number
+  const limit = new Promise<void>(resolve => { timer = window.setTimeout(resolve, 650) })
+  return Promise.race([click, limit]).finally(() => window.clearTimeout(timer))
 }
 
 export function clickSample(buffer: AudioBuffer, pulse: number): Sample {

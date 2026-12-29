@@ -1,4 +1,6 @@
 import type { Song } from '../music/song.ts'
+import { drumHits, stepsPerBeat } from '../music/drums.ts'
+import { strike } from './drums.ts'
 import { audioContext, sampleBank, type Sample } from './samples.ts'
 import { planSong } from './song-plan.ts'
 import { beatsPerBar, clickSample, prepareClick } from './practice-loop.ts'
@@ -53,6 +55,7 @@ export function playSong(
   song: Song, loop: boolean | (() => boolean), onStep: (index: number) => void,
   onEnd: () => void, onError: () => void,
   metronome?: () => boolean, onClickUnavailable?: () => void,
+  onDrumStep?: (step: number) => void,
 ): () => void {
   let stopped = false
   let timer: number | undefined
@@ -96,6 +99,7 @@ export function playSong(
     if (stopped) return
     if (!steps.length || context.state !== 'running') return finish(onError)
     const bus = context.createGain()
+    if (song.drums) bus.gain.value = 0.72
     output = bus
     bus.connect(context.destination)
     const clicks = metronome && context.createGain()
@@ -103,6 +107,7 @@ export function playSong(
     const period = 60 / song.bpm
     const beatCount = song.bars.length * beatsPerBar
     let beat = 0
+    let subdivision = 0
     let origin = context.currentTime + 0.035
     let index = 0
     function schedule() {
@@ -116,6 +121,7 @@ export function playSong(
           origin += duration
           index = 0
           beat = 0
+          subdivision = 0
         } else if (now >= origin + duration) return finish(onEnd)
       }
       const step = steps[index]
@@ -126,6 +132,17 @@ export function playSong(
         sound(bus, step.attacks, when, voices)
         const current = index++
         paint = window.setTimeout(() => { if (!stopped) onStep(current) }, (when - now) * 1000)
+      }
+      // Share the chord origin even if the metronome is muted or unavailable.
+      if (song.drums) {
+        const interval = period / stepsPerBeat
+        subdivision = Math.max(subdivision, Math.floor((now - origin) / interval))
+        while (subdivision < beatCount * stepsPerBeat && origin + subdivision * interval <= now + 0.1) {
+          const when = origin + subdivision * interval
+          const slot = subdivision++ % song.drums.length
+          for (const drum of song.drums[slot]!) strike(bus, drum, when, voices)
+          if (onDrumStep) window.setTimeout(() => { if (!stopped) onDrumStep(slot) }, (when - now) * 1000)
+        }
       }
       // Count quarter notes from the same origin as the chords, even for
       // three-chord bars. Skip missed beats instead of playing a catch-up burst.
@@ -183,7 +200,19 @@ export async function renderWav(song: Song, isCurrent = () => true): Promise<Blo
     const end = steps[next]?.start ?? duration
     const frames = Math.round(end * rate) - Math.round(start * rate)
     const context = new OfflineAudioContext(1, frames, rate)
-    for (const step of steps.slice(first, next)) sound(context.destination, step.attacks, step.start - start)
+    let bus: AudioNode = context.destination
+    if (song.drums) {
+      const mix = context.createGain()
+      mix.gain.value = 0.72
+      mix.connect(context.destination)
+      bus = mix
+      for (const { drum, step } of drumHits(song.drums, song.bars.length)) {
+        const time = step * 60 / song.bpm / stepsPerBeat
+        if (time >= end) break
+        strike(bus, drum, time - start)
+      }
+    }
+    for (const step of steps.slice(first, next)) sound(bus, step.attacks, step.start - start)
     const samples = (await context.startRendering()).getChannelData(0)
     const pcm = new DataView(new ArrayBuffer(frames * 2))
     for (let i = 0; i < frames; i++) {

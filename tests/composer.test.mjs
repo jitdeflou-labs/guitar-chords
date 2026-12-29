@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { positions } from '../src/data/chords/catalog.ts'
+import { newPattern } from '../src/lib/music/drums.ts'
 import { parseChart } from '../src/lib/music/song.ts'
 import { midiNumber, sounding } from '../src/lib/music/strings.ts'
 import { audioContext, sampleBank } from '../src/lib/audio/samples.ts'
@@ -151,13 +152,17 @@ function mockAudio(t) {
   const load = t.mock.method(sampleBank(), 'load', async note => ({
     buffer: note.sample, gain: 0.5, playbackRate: 1, offset: 0,
   }))
-  const starts = [], stops = [], painted = [], ticks = []
+  const starts = [], offsets = [], stops = [], painted = [], ticks = []
   const node = {
     connect: next => next, disconnect() {},
     gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} },
   }
   Object.assign(audioContext(), {
     state: 'running',
+    createBuffer(_, frames, sampleRate) {
+      const data = new Float32Array(frames)
+      return { duration: frames / sampleRate, getChannelData: () => data }
+    },
     createGain() {
       const gain = { ...node.gain, linearRampToValueAtTime(value) { if (value) this.peak = value } }
       return { ...node, gain, context: this }
@@ -165,8 +170,9 @@ function mockAudio(t) {
     createBufferSource: () => ({
       ...node, playbackRate: {},
       connect(level) { this.level = level; return level },
-      start(time) {
+      start(time, offset) {
         starts.push([this.buffer, time])
+        offsets.push(offset)
         if (this.buffer === click) ticks.push({ time, peak: this.level.gain.peak })
       },
       stop(time) { stops.push(time) },
@@ -180,7 +186,7 @@ function mockAudio(t) {
     await new Promise(resolve => setImmediate(resolve))
     for (let t0 = 0; t0 < ms; t0 += 25) t.mock.timers.tick(25)
   }
-  return { load, starts, stops, painted, ticks, run, advance }
+  return { load, starts, offsets, stops, painted, ticks, run, advance }
 }
 
 test('one pass highlights every chord, releases all strings and finishes once', async t => {
@@ -339,4 +345,54 @@ test('offline WAV chunks join at chord boundaries without losing samples at odd 
   assert.equal(chunks, 2)
   assert.equal(starts.length, 40)
   assert.deepEqual(painted, [])
+})
+
+test('MIDI repeats percussion on channel 10 and keeps all guitar messages and duration', async () => {
+  const piece = song('D G | A7', 'arpeggio', 93)
+  const guitar = await readMidi(renderMidi(piece))
+  const drums = newPattern(1)
+  drums[0].push('kick', 'hat')
+  drums[15].push('snare')
+  const mix = await readMidi(renderMidi({ ...piece, drums }))
+  assert.deepEqual(mix.filter(([, type]) => type !== 0x99 && type !== 0x89), guitar)
+  for (const [type, delay] of [[0x99, 0], [0x89, 120]]) {
+    assert.deepEqual(mix.filter(([, status]) => status === type).map(([tick, , key]) => [tick - delay, key]),
+      [[0, 36], [0, 42], [3600, 38], [3840, 36], [3840, 42], [7440, 38]])
+  }
+})
+
+test('guitar and kit start together, including the final subdivision at 180 BPM and the next pass', async t => {
+  const { starts, advance } = mockAudio(t)
+  const drums = newPattern(1)
+  drums[0].push('kick', 'hat')
+  drums[15].push('snare')
+  const slots = []
+  const cancel = playSong({ ...song('D E A', 'strum', 180), drums }, true, () => {},
+    assert.fail, assert.fail, undefined, undefined, slot => slots.push(slot))
+  await advance(2780)
+  cancel()
+  const hits = starts.filter(([buffer]) => typeof buffer === 'object')
+  const expected = [0, 0, 15, 16, 16, 31, 32, 32]
+  assert.equal(hits.length, expected.length)
+  for (const [i, [, time]] of hits.entries()) assert.ok(Math.abs(time - starts[0][1] - expected[i] / 12) < 1e-8)
+  assert.deepEqual(slots.slice(0, 33), Array.from({ length: 33 }, (_, i) => i % 16))
+  const before = slots.length
+  await advance(1000)
+  assert.equal(slots.length, before)
+})
+
+test('WAV carries the cymbal tail into the following chunk without a fresh attack', async t => {
+  const { starts, offsets } = mockAudio(t)
+  const drums = newPattern(1)
+  drums[15].push('crashR')
+  globalThis.OfflineAudioContext = class {
+    destination = { context: audioContext() }
+    createGain() { return audioContext().createGain() }
+    constructor(_, frames) { this.frames = frames }
+    async startRendering() { return { getChannelData: () => new Float32Array(this.frames) } }
+  }
+  const wav = await renderWav({ ...song('D | D | D', 'strum', 40), drums })
+  assert.equal(wav.size, 44 + 2 * 18 * 48000)
+  const hits = starts.flatMap(([b, time], index) => typeof b === 'object' ? [[time, offsets[index]]] : [])
+  assert.deepEqual(hits, [[5.625, 0], [11.625, 0], [0, 0.375], [5.625, 0]])
 })
