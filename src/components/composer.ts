@@ -2,6 +2,7 @@ import type { Spelling } from '../data/chords/catalog.ts'
 import { playSong, renderMidi, renderWav } from '../lib/audio/composer.ts'
 import { renderChart } from '../lib/chart.ts'
 import { parseChart, type Song } from '../lib/music/song.ts'
+import { bindDrums } from './drums.ts'
 import { bindScore } from './score.ts'
 import { element } from './ui.ts'
 
@@ -39,8 +40,24 @@ export function bindComposer() {
   let revision = 0
   let url: string | undefined
 
+  const drums = bindDrums({
+    bpm: () => tempo.valueAsNumber, click: () => audible, changed: clearDownload, stop,
+    lock(busy) {
+      play.disabled = tempo.disabled = busy
+      tempoControls()
+      enableActions()
+    },
+  })
+
+  function tempoControls() {
+    slower.disabled = tempo.disabled || tempo.valueAsNumber <= 40
+    faster.disabled = tempo.disabled || tempo.valueAsNumber >= 180
+  }
+
   function snapshot(): Song {
+    const pattern = drums.pattern()
     return {
+      ...(pattern ? { drums: pattern } : {}),
       title: title.value.trim() || title.placeholder, author: author.value.trim(),
       bars, mode, bpm: tempo.valueAsNumber,
     }
@@ -55,6 +72,7 @@ export function bindComposer() {
   function stop() {
     cancel?.()
     cancel = undefined
+    drums.stop()
     highlight(-1)
     click.disabled = false
     click.setAttribute('aria-pressed', String(audible))
@@ -72,7 +90,7 @@ export function bindComposer() {
   }
 
   function enableActions() {
-    for (const format of formats) format.disabled = !bars.length || !tempo.validity.valid || rendering
+    for (const format of formats) format.disabled = !bars.length || !tempo.validity.valid || tempo.disabled || rendering
   }
 
   function update(keepPlaying = false) {
@@ -83,8 +101,8 @@ export function bindComposer() {
     bars = 'bars' in result ? result.bars : []
     const valid = tempo.validity.valid
     tempo.setAttribute('aria-invalid', String(!valid))
-    slower.disabled = tempo.valueAsNumber <= 40
-    faster.disabled = tempo.valueAsNumber >= 180
+    tempoControls()
+    drums.update(valid)
     strum.setAttribute('aria-pressed', String(mode === 'strum'))
     arp.setAttribute('aria-pressed', String(mode === 'arpeggio'))
     const duration = Math.round(240 * bars.length / tempo.valueAsNumber)
@@ -134,6 +152,7 @@ export function bindComposer() {
 
   play.onclick = () => {
     if (cancel) return stop()
+    stop()
     score.finish()
     if (!bars.length || !tempo.validity.valid) return warn()
     play.classList.add('running')
@@ -146,7 +165,7 @@ export function bindComposer() {
       click.disabled = true
       click.setAttribute('aria-pressed', 'false')
       warning.hidden = false
-    })
+    }, drums.follow)
   }
 
   async function download(format: string) {

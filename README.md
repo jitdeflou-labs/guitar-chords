@@ -1,6 +1,6 @@
 # Guitar Chords
 
-Diccionario visual de acordes para guitarra clásica y editor de progresiones con tablatura, comparación de posiciones, metrónomo y afinador de oído. Funciona en el navegador, sin registro ni acceso al micrófono.
+Diccionario visual de acordes para guitarra clásica y editor de progresiones con tablatura, comparación de posiciones, metrónomo, batería táctil y afinador de oído. Funciona en el navegador, sin registro ni acceso al micrófono.
 
 Abre en **Am · La menor**, en silencio y con la tablatura visible. En **Explorar**, elige una de las doce raíces y luego su acorde mayor, menor o de séptima dominante. El catálogo reúne 36 posiciones. Los botones **♭** y **♯** cambian el cifrado y la escritura de las notas. La digitación y la altura se conservan.
 
@@ -20,6 +20,16 @@ Dm G7 | C |
 - **Rasgueo** reparte el compás por igual. **Arpegio** toca dos corcheas por pulso. Con tres acordes reparte los pulsos en 1 + 1 + 2. En el ejemplo, Dm y G7 duran dos pulsos cada uno en ambos modos.
 - El tempo admite de 40 a 180 BPM. El **Metrónomo** empieza activado, acentúa el primer pulso y se puede silenciar durante la reproducción. Las flechas de **Repetir** junto a la doble barra final activan el bucle. Al desactivarlo, termina la vuelta actual.
 - El PDF conserva los saltos de sistema, los diagramas y el signo de repetición si está activo. El WAV y el MIDI incluyen una vuelta sin metrónomo. El título y el autor son opcionales. Los archivos se generan en el dispositivo. El texto se conserva al cambiar de sección y se pierde al recargar o cerrar la página.
+
+### Para grabar un ritmo
+
+En **Crear**, debajo del tempo, la **Batería** se puede tocar con varios dedos a la vez, incluso sin escribir acordes. Prueba el bombo en los pulsos 1 y 3 y la caja en 2 y 4.
+
+1. Elige 1, 2 o 4 compases y pulsa **Grabar**. Espera cuatro clics al tempo elegido. La precuenta se oye incluso con el metrónomo silenciado.
+2. Toca mientras aparece **Grabando**. El ritmo se repite automáticamente al terminar. Los golpes se ajustan a la semicorchea más cercana. **Detener** conserva la toma y **Bucle** la reproduce sola.
+3. Con **Acompañar cifrado** activado, **Escuchar**, WAV y MIDI incluyen el ritmo junto a la guitarra. La precuenta y el clic quedan fuera de los archivos.
+
+**Borrar** retira el ritmo y permite deshacer. La toma se conserva al cambiar de sección y se pierde al cerrar o recargar la página.
 
 ## Para practicar
 

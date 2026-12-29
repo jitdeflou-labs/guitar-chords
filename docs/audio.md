@@ -34,6 +34,14 @@ Crear comparte el banco de guitarra y el contexto de audio de Explorar. La repro
 - **WAV.** Se renderiza una vuelta de audio mono PCM de 16 bits a 48 kHz. El procesamiento por bloques limita la memoria temporal. El corte se hace entre acordes y se redondean los tiempos acumulados para mantener la duración total.
 - **MIDI.** Un archivo de formato 0 incluye una pista, compás de 4/4, tempo, programa de guitarra de nailon y eventos de inicio y fin de cada nota a 960 pulsos por negra. El instrumento del reproductor determina el timbre.
 
+## Batería en Crear
+
+Las siete piezas se sintetizan una vez en el navegador a 32 kHz. El bombo, la caja y los dos toms combinan una caída de tono con resonancias y ruido de ataque. El hi-hat cerrado y los dos platos crash usan ruido filtrado con distintas resonancias y duraciones. Los mismos sonidos se usan al tocar, repetir y exportar a WAV. El inventario de grabaciones se conserva intacto.
+
+La toma guarda eventos en memoria. El reloj de Web Audio fija el inicio tras cuatro negras al tempo de Crear. La precuenta usa el clic compartido o, si tarda en cargar o falla, un pulso sintético. Las pulsaciones se escuchan en el momento y solo se registran dentro de la toma. Cada compás de 4/4 tiene 16 posiciones. Dos golpes de la misma pieza en la misma posición se fusionan. Las piezas diferentes se superponen. Si el redondeo alcanza el final del bucle, el golpe cae en su inicio.
+
+Con el acompañamiento activo, la batería comparte el origen temporal de los acordes. El patrón vuelve a empezar con cada vuelta del cifrado y termina con él. El WAV conserva las colas de los platos entre bloques. El MIDI reserva el canal 10 para la percusión General MIDI y el canal 1 para la guitarra. Los archivos omiten el clic y la precuenta.
+
 ## Práctica y metrónomo
 
 La práctica prepara las muestras de las columnas seleccionadas. El reloj de Web Audio marca los cuatro pulsos del compás y el rasgueo del primero. Al cambiar de acorde se amortiguan también las cuerdas que quedan en silencio en la nueva posición.

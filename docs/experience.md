@@ -57,9 +57,17 @@ En [Crear](../README.md#para-crear), cada línea del cifrado es un sistema edita
 
 **Limpiar** detiene la reproducción, retira la descarga anterior y deja un sistema en blanco listo para escribir. Se conservan el título, el autor y los controles de reproducción. El mismo botón pasa a **Deshacer** y permite recuperar los sistemas anteriores, incluso incompletos, hasta que se edite el cifrado o se añada una línea.
 
-El 4/4 precede al primer acorde sin barra intermedia. Cada sistema debe terminar en `|`. Si hay un error, **Escuchar** señala el sistema y el compás. **Corregir** enfoca el texto afectado. Ante un cierre ausente se puede elegir entre **Editar** y **Añadir barra**. La reproducción y las descargas requieren un cifrado válido.
+El 4/4 precede al primer acorde sin barra intermedia. Cada sistema debe terminar en `|`. Si hay un error, **Escuchar** señala el sistema y el compás. **Corregir** enfoca el texto afectado. Ante un cierre ausente se puede elegir entre **Editar** y **Añadir barra**. La reproducción de los acordes y las descargas requieren un cifrado válido.
 
 El cifrado resalta el acorde activo. Cambiar de sección conserva el texto y la comparación, y detiene el audio. El PDF respeta los saltos escritos, distribuye hasta cuatro compases por renglón y muestra cada posición una sola vez con sus enarmonías. Las [exportaciones de sonido y notas](audio.md#progresiones) siguen el ritmo de la reproducción.
+
+### Batería táctil
+
+El panel plegable aparece junto a los controles de reproducción de Crear. En horizontal, las piezas se sitúan a la izquierda y los controles de la toma a la derecha. En pantallas estrechas se apilan. Solo las piezas capturan el gesto táctil para permitir golpes simultáneos. El resto del panel permite desplazar la página.
+
+Se puede practicar sin cifrado. Cuatro pulsos visibles y audibles preceden a cada toma. Los indicadores muestran el pulso y sus cuatro subdivisiones. El tempo se fija durante la precuenta y la toma. Al terminar se activa el bucle. Se puede detener, cambiar el tempo y volver a reproducirlo.
+
+La duración elegida corresponde a la próxima toma. **Detener** durante la grabación conserva los golpes y deja el resto del patrón en silencio. Una toma vacía, una precuenta cancelada o una interrupción al cambiar de sección conservan el último ritmo completo. **Limpiar** actúa sobre los acordes y **Borrar** sobre el ritmo. El interruptor **Acompañar cifrado** permite oír y descargar la progresión con o sin batería.
 
 ## Decisiones de interacción
 

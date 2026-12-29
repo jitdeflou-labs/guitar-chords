@@ -1,5 +1,6 @@
 import type { Song } from '../music/song.ts'
 import { midiNumber } from '../music/strings.ts'
+import { drumHits, percussion, stepsPerBeat } from '../music/drums.ts'
 import { planSong } from './song-plan.ts'
 
 const resolution = 960
@@ -11,7 +12,7 @@ function variableLength(value: number) {
   return parts
 }
 
-// Single track (SMF 0), channel 1, General MIDI nylon guitar.
+// Single track (SMF 0), nylon guitar on channel 1, percussion on channel 10.
 export function renderMidi(song: Song): Blob {
   const track: number[] = []
   const tempo = Math.round(60000000 / song.bpm)
@@ -26,15 +27,21 @@ export function renderMidi(song: Song): Blob {
   event(0, 0xff, 0x51, 3, tempo >> 16, tempo >> 8 & 255, tempo & 255)
   event(0, 0xff, 0x58, 4, 4, 2, 24, 8)
   event(0, 0xc0, 24)
-  for (const { start, attacks } of planSong(song).steps) {
-    const events = attacks.flatMap(({ note, delay, release }) => [
+  const events = planSong(song).steps.flatMap(({ start, attacks }) =>
+    attacks.flatMap(({ note, delay, release }) => [
       { tick: ticks(start + delay), status: 0x90, key: midiNumber(note) },
       { tick: ticks(start + release), status: 0x80, key: midiNumber(note) },
-    ])
-    // Note Off (0x80) must precede Note On (0x90) on a repeated string.
-    events.sort((a, b) => a.tick - b.tick || a.status - b.status)
-    for (const { tick, status, key } of events) event(tick, status, key, status === 0x90 ? 88 : 0)
+    ]))
+  if (song.drums) {
+    for (const { drum, step } of drumHits(song.drums, song.bars.length)) {
+      const tick = step * resolution / stepsPerBeat
+      const key = percussion[drum]
+      events.push({ tick, status: 0x99, key }, { tick: tick + resolution / 8, status: 0x89, key })
+    }
   }
+  // Note Off must precede Note On on a repeated string.
+  events.sort((a, b) => a.tick - b.tick || a.status - b.status)
+  for (const { tick, status, key } of events) event(tick, status, key, status >= 0x90 ? 88 : 0)
   event(last, 0xff, 0x2f, 0)
   const header = new Uint8Array([
     77, 84, 104, 100, 0, 0, 0, 6, 0, 0, 0, 1, resolution >> 8, resolution & 255,

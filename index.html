@@ -220,6 +220,60 @@
         </div>
         <p role="status" id="play-status"></p>
         <p role="status" id="song-click-warning" hidden>No se pudo cargar el metrónomo. La guitarra sigue sonando.</p>
+        <section class="drums" aria-labelledby="drum-heading">
+          <div class="drum-heading">
+            <h2 id="drum-heading">
+              <button id="toggle-kit" aria-expanded="true" aria-controls="kit-panel">
+                Batería
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+              </button>
+            </h2>
+            <button id="drum-mix" role="switch" aria-checked="false" hidden>
+              Acompañar cifrado <span aria-hidden="true"></span>
+            </button>
+          </div>
+          <div id="kit-panel">
+            <div class="kit" role="group" aria-label="Batería vista desde arriba">
+              <button class="cymbal" data-drum="crashL" aria-label="Crash izquierdo"><span>Crash</span></button>
+              <button class="head" data-drum="tom1"><span>Tom 1</span></button>
+              <button class="head" data-drum="tom2"><span>Tom 2</span></button>
+              <button class="cymbal" data-drum="crashR" aria-label="Crash derecho"><span>Crash</span></button>
+              <button class="cymbal" data-drum="hat" aria-label="Hi-hat cerrado"><span>Hi-hat</span></button>
+              <button class="head" data-drum="snare" aria-label="Snare · Caja"><span>Snare</span></button>
+              <button class="head" data-drum="kick" aria-label="Kick · Bombo"><span>Kick</span></button>
+            </div>
+            <div class="drum-controls">
+              <div class="take-settings">
+                <span id="length-label">Compases</span>
+                <div class="segmented" role="group" aria-labelledby="length-label">
+                  <button data-bars="1" aria-pressed="true">1</button>
+                  <button data-bars="2" aria-pressed="false">2</button>
+                  <button data-bars="4" aria-pressed="false">4</button>
+                </div>
+                <button id="erase-loop" class="quiet" disabled>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+                  <span>Borrar</span>
+                </button>
+              </div>
+              <div class="drum-meter" aria-hidden="true"></div>
+              <div class="drum-transport">
+                <button id="record-loop" aria-describedby="drum-status">
+                  <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+                  Grabar
+                </button>
+                <button id="play-drums" class="primary" aria-label="Reproducir batería en bucle" disabled>
+                  <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg>
+                  Bucle
+                </button>
+                <button id="stop-drums" class="outline" aria-label="Detener batería" disabled>
+                  <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                  Detener
+                </button>
+              </div>
+              <p id="drum-status" role="status"></p>
+            </div>
+          </div>
+        </section>
         <section class="downloads" aria-labelledby="download-heading">
           <h3 id="download-heading">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
@@ -299,6 +353,11 @@
         <p>Elige un tempo de 40 a 180 BPM. El <strong>Metrónomo</strong> empieza activado. Púlsalo para silenciarlo o volver a oírlo sin detener la guitarra.</p>
         <p>Pulsa las flechas de <strong>Repetir</strong> junto a la barra final. Los dos puntos indican que volverás al primer compás. Si desactivas la repetición, la vuelta termina en la doble barra. Editar los acordes, el tempo o la interpretación detiene el sonido. Puedes ir a Explorar y volver sin perder el texto.</p>
         <p>El título y el autor son opcionales. Descarga el audio en WAV, el cifrado con diagramas en PDF o las notas en MIDI para seguir editando. El PDF refleja la barra de repetición. El WAV y el MIDI duran una vuelta y no incluyen el metrónomo.</p>
+        <h3>Grabar un ritmo</h3>
+        <p>En <strong>Crear</strong>, toca las piezas de la batería con uno o varios dedos. Prueba el bombo (Kick) en los pulsos 1 y 3, y la caja (Snare) en el 2 y el 4.</p>
+        <p>Elige 1, 2 o 4 compases y pulsa <strong>Grabar</strong>. Cuenta cuatro clics al tempo de arriba y empieza cuando aparezca <strong>Grabando</strong>. La entrada siempre suena. Durante la toma y la reproducción puedes silenciar el metrónomo.</p>
+        <p>Al terminar, el ritmo se repite automáticamente. Cada golpe se ajusta a la semicorchea más cercana, una de las cuatro divisiones de cada pulso. <strong>Detener</strong> conserva lo que tocaste y <strong>Bucle</strong> reproduce solo la batería.</p>
+        <p>Con <strong>Acompañar cifrado</strong> activo, el ritmo se repite con los acordes al pulsar <strong>Escuchar</strong> y se incluye en WAV y MIDI. Una grabación nueva sustituye a la anterior. Recargar la página borra el ritmo.</p>
         <h3>Coloca los dedos</h3>
         <p>Mira la guitarra de frente. La cuerda más gruesa es la sexta y está a la izquierda. Cuenta los trastes hacia abajo. La franja clara indica la cejuela cuando ves el primer traste. En posiciones más altas, guíate por los números del mástil.</p>
         <ul class="guide-key">
