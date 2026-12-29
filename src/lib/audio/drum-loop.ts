@@ -26,6 +26,7 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
   const bus = context.createGain()
   bus.connect(context.destination)
   const voices = new Set<AudioBufferSourceNode>()
+  const clickLevels = new Map<AudioBufferSourceNode, GainNode>()
   const interval = 60 / bpm / stepsPerBeat
   const first = record ? -stepsPerBar : 0
   const playback = record ? pattern.length : 0
@@ -37,6 +38,14 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
   let taking = record
   const hasHits = () => pattern.some(slot => slot.length > 0)
 
+  function release(voice: AudioBufferSourceNode) {
+    if (!voices.delete(voice)) return
+    voice.onended = null
+    voice.disconnect()
+    clickLevels.get(voice)?.disconnect()
+    clickLevels.delete(voice)
+  }
+
   function stop(keep = false, message = '') {
     if (stopped) return
     stopped = true
@@ -44,7 +53,11 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
     const now = context.currentTime
     bus.gain.setTargetAtTime(0, now, 0.003)
     for (const voice of voices) voice.stop(now + 0.018)
-    window.setTimeout(() => bus.disconnect(), 50)
+    window.setTimeout(() => {
+      // A cancelled future click may never dispatch ended. Allow the bus to fade first.
+      for (const voice of voices) release(voice)
+      bus.disconnect()
+    }, 50)
     if (taking && keep && hasHits()) callbacks.commit()
     callbacks.finish(message)
   }
@@ -68,7 +81,9 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
       level.gain.value = sample.gain * 0.65
       node.buffer = sample.buffer
       node.connect(level).connect(bus)
-      node.onended = () => { node.disconnect(); level.disconnect() }
+      voices.add(node)
+      clickLevels.set(node, level)
+      node.onended = () => release(node)
       node.start(when)
     }
 

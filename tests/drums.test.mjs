@@ -126,6 +126,45 @@ test('four clicks even when muted, auto-play on the downbeat and no drift or cal
   assert.equal(phases.length, count)
 })
 
+for (const [state, ms] of [['scheduled', 480], ['playing', 560]]) {
+  test(`stopping a ${state} count-in click releases it even without ended`, async t => {
+    const { events, launch, advance, results } = clock(t)
+    const context = audioContext()
+    const sources = t.mock.method(context, 'createBufferSource')
+    const gains = t.mock.method(context, 'createGain')
+    const session = launch(newPattern(2))
+    await advance(150)
+    const first = sources.mock.calls[0].result
+    const stopFirst = t.mock.method(first, 'stop')
+    first.onended()
+    await advance(ms - 150)
+    assert.equal(events.length, 2)
+    assert.equal(events[1][1] > context.currentTime, state === 'scheduled')
+    const click = sources.mock.calls[1].result
+    const bus = gains.mock.calls[0].result
+    const level = gains.mock.calls[2].result
+    const fade = t.mock.method(bus.gain, 'setTargetAtTime')
+    const stop = t.mock.method(click, 'stop')
+    const releases = [click, level, bus].map(node => t.mock.method(node, 'disconnect'))
+    const lateEnd = click.onended
+    session.stop()
+    session.stop()
+    assert.deepEqual(fade.mock.calls.map(c => c.arguments), [[0, ms / 1000, 0.003]])
+    assert.equal(stopFirst.mock.callCount(), 0)
+    assert.deepEqual(stop.mock.calls.map(c => c.arguments), [[ms / 1000 + 0.018]])
+    await advance(20)
+    assert.deepEqual(releases.map(f => f.mock.callCount()), [0, 0, 0])
+    await advance(30)
+    assert.equal(click.onended, null)
+    assert.deepEqual(releases.map(f => f.mock.callCount()), [1, 1, 1])
+    lateEnd()
+    await advance(1000)
+    assert.deepEqual(releases.map(f => f.mock.callCount()), [1, 1, 1])
+    assert.equal(events.length, 2)
+    assert.deepEqual(results, [''])
+  })
+}
+
 test('cancel, empty take and leaving preserve the last loop, deliberate stop retains a partial take', async t => {
   const { events, commits, results, launch, advance } = clock(t)
   const count = launch(newPattern(1))
