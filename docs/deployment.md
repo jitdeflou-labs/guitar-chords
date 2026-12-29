@@ -181,5 +181,6 @@ Cada fila representa un evento confirmado. Usar la última actualización del es
 | 2026-12-25 08:05 | 6 | `d1dc13b8c4ea` | `cd19bfcd294b` | Publicada | Catálogo de 36 acordes, enarmonía y editor Crear con exportación a WAV, PDF y MIDI |
 | 2026-12-26 23:59 | 7 | `d646e753328e` | `534d7542248a` | Publicada | Cifra de 4/4, barras de compás y repetición en pantalla y PDF, y metrónomo en Crear |
 | 2026-12-27 00:42 | 8 | `d0b7e3224c45` | `f246f715284f` | Publicada | Cifrado interactivo en Crear, limpieza y restauración, avisos de corrección y arpegio al pulso |
+| 2026-12-29 04:44 | 9 | `822c16a48953` | `04250ae4cf6c` | Publicada | Batería táctil en Crear, grabación en bucle con precuenta y cuantización, acompañamiento y exportación a WAV y MIDI |
 
 Añadir una fila por publicación, reversión o equivalencia verificada. En una equivalencia, conservar el número de versión existente y usar la fecha de la comprobación. Para el SHA de GitHub usar siempre la revisión compilada, nunca el commit posterior que actualiza esta tabla. Conservar las filas anteriores.
