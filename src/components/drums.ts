@@ -8,7 +8,7 @@ type Transport = {
   bpm: () => number
   click: () => boolean
   lock: (busy: boolean) => void
-  stop: () => void
+  stop: (keepTake?: boolean) => void
   changed: () => void
 }
 
@@ -196,7 +196,7 @@ export function bindDrums(transport: Transport) {
   }
   record.onclick = () => start(true)
   play.onclick = () => start(false)
-  stop.onclick = () => { session?.stop(true); transport.stop() }
+  stop.onclick = () => transport.stop(true)
   mix.onclick = () => {
     transport.stop()
     mixed = !mixed
@@ -215,6 +215,7 @@ export function bindDrums(transport: Transport) {
   idle()
   return {
     pattern: () => mixed ? pattern : undefined,
+    isRecording: () => taking,
     update(isValid: boolean) {
       valid = isValid
       controls()
@@ -227,10 +228,10 @@ export function bindDrums(transport: Transport) {
       }
       paint('loop', step, pattern)
     },
-    stop() {
+    stop(keepTake: boolean) {
       for (const voice of voices) voice.stop()
       voices.clear()
-      session?.stop()
+      session?.stop(keepTake)
       if (following) {
         following = false
         idle()

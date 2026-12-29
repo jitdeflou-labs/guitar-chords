@@ -33,7 +33,7 @@ export function bindComposer() {
   let repeating = false
   let audible = true
   let cancel: (() => void) | undefined
-  const score = bindScore(update, stop)
+  const score = bindScore(update, () => stop(true))
   let systemEnds: number[] = []
   let current = -1
   let rendering = false
@@ -69,10 +69,10 @@ export function bindComposer() {
     if (index >= 0) status.textContent = ''
   }
 
-  function stop() {
+  function stop(keepTake = false) {
     cancel?.()
     cancel = undefined
-    drums.stop()
+    drums.stop(keepTake)
     highlight(-1)
     click.disabled = false
     click.setAttribute('aria-pressed', String(audible))
@@ -93,8 +93,10 @@ export function bindComposer() {
     for (const format of formats) format.disabled = !bars.length || !tempo.validity.valid || tempo.disabled || rendering
   }
 
-  function update(keepPlaying = false) {
-    if (!keepPlaying) stop()
+  function update(change: 'tempo' | 'mode' | 'edit' | 'clear' | 'spelling' = 'tempo') {
+    const keepPlaying = change === 'spelling' ||
+      (drums.isRecording() && (change === 'mode' || change === 'clear'))
+    if (!keepPlaying) stop(change === 'edit')
     clearDownload()
     const result = parseChart(score.text(), true)
     systemEnds = 'bars' in result ? result.systemEnds : []
@@ -116,8 +118,8 @@ export function bindComposer() {
   tempo.oninput = () => update()
   slower.onclick = () => { tempo.stepDown(); update() }
   faster.onclick = () => { tempo.stepUp(); update() }
-  strum.onclick = () => { if (mode !== 'strum') { mode = 'strum'; update() } }
-  arp.onclick = () => { if (mode !== 'arpeggio') { mode = 'arpeggio'; update() } }
+  strum.onclick = () => { if (mode !== 'strum') { mode = 'strum'; update('mode') } }
+  arp.onclick = () => { if (mode !== 'arpeggio') { mode = 'arpeggio'; update('mode') } }
   repeat.onclick = () => {
     repeating = !repeating
     repeat.setAttribute('aria-pressed', String(repeating))
@@ -204,7 +206,7 @@ export function bindComposer() {
     leave() { stop(); clearDownload() },
     spell(spelling: Spelling) {
       score.spell(spelling)
-      update(true)
+      update('spelling')
     },
   }
 }
