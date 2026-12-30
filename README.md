@@ -1,6 +1,6 @@
 # Guitar Chords
 
-Diccionario visual de acordes para guitarra clásica y editor de progresiones con tablatura, comparación de posiciones, metrónomo, batería táctil y afinador de oído. Funciona en el navegador, sin registro ni acceso al micrófono.
+Diccionario visual de acordes para guitarra clásica y editor de progresiones con tablatura, comparación de posiciones, metrónomo, batería táctil, secuenciador y afinador de oído. Funciona en el navegador, sin registro ni acceso al micrófono.
 
 Abre en **Am · La menor**, en silencio y con la tablatura visible. En **Explorar**, elige una de las doce raíces y luego su acorde mayor, menor o de séptima dominante. El catálogo reúne 36 posiciones. Los botones **♭** y **♯** cambian el cifrado y la escritura de las notas. La digitación y la altura se conservan.
 
@@ -23,13 +23,19 @@ Dm G7 | C |
 
 ### Para grabar un ritmo
 
-En **Crear**, debajo del tempo, la **Batería** se puede tocar con varios dedos a la vez, incluso sin escribir acordes. Prueba el bombo en los pulsos 1 y 3 y la caja en 2 y 4.
+En **Crear**, debajo del tempo, la **Batería** se puede tocar con varios dedos a la vez, incluso sin escribir acordes.
 
-1. Elige 1, 2 o 4 compases y pulsa **Grabar**. Espera cuatro clics al tempo elegido. La precuenta se oye incluso con el metrónomo silenciado.
-2. Toca mientras aparece **Grabando**. El ritmo se repite automáticamente al terminar. Los golpes se ajustan a la semicorchea más cercana. **Detener** conserva la toma y **Bucle** la reproduce sola.
-3. Con **Acompañar cifrado** activado, **Escuchar**, WAV y MIDI incluyen el ritmo junto a la guitarra. La precuenta y el clic quedan fuera de los archivos.
+1. Elige 1, 2 o 4 compases. Deja **Por capas** activo y pulsa **Grabar**. Espera cuatro clics al tempo elegido. La precuenta se oye una sola vez, incluso con el metrónomo silenciado.
+2. Cuando aparezca **Grabando**, toca el bombo (Kick) en los pulsos 1 y 3. En la siguiente vuelta, añade la caja (Snare) en 2 y 4. Cada vuelta conserva las anteriores y ajusta los golpes a la semicorchea más cercana.
+3. Pulsa **Detener** para terminar. **Bucle** reproduce solo la batería. Puedes volver a pulsar **Grabar** para sumar otra capa. Para sustituir el ritmo, elige **Una vuelta**. Una toma vacía conserva el ritmo anterior.
 
-**Borrar** retira el ritmo y permite deshacer. La toma se conserva al cambiar de sección y se pierde al cerrar o recargar la página.
+### Para componer por pasos
+
+El **Secuenciador** muestra las siete piezas y sus números MIDI. Cada compás de 4/4 tiene 16 pasos, cuatro por pulso. Toca una casilla para añadir o quitar un golpe. Puedes empezar con la cuadrícula vacía o corregir una grabación mientras suena. Con el teclado, usa las flechas para moverte y Espacio o Entrar para editar.
+
+En ritmos de varios compases, elige el número del compás que quieras editar. Activa **Seguir** para volver a ver el que está sonando. Acortar el bucle conserva los compases ocultos al ampliarlo de nuevo.
+
+Con **Acompañar cifrado** activo, **Escuchar**, WAV y MIDI incluyen el ritmo junto a la guitarra. La precuenta y el clic quedan fuera de los archivos. **Borrar** retira todo el ritmo y permite deshacer. Se conserva al cambiar de sección y se pierde al cerrar o recargar la página.
 
 ## Para practicar
 
@@ -74,7 +80,7 @@ El sitio usa TypeScript, HTML, CSS, SVG y Web Audio. Vite compila los archivos y
 | `src/lib/chart.ts` y `src/lib/chart/` | PDF de compases y diagramas |
 | `src/lib/practice.ts` | Nota explorada, posición confirmada y comparación |
 | `src/lib/audio/` | Muestras, reproducción y exportación a WAV y MIDI |
-| `src/components/` | Editor, selector, guitarra, afinador, gestos, tablatura, práctica en bucle y explicación del acorde |
+| `src/components/` | Editor, batería, secuenciador, selector, guitarra, afinador, gestos, tablatura, práctica y explicación del acorde |
 | `src/styles/` | Estilos adaptables, veta de cedro y roseta |
 | `src/main.ts` | Coordinación de la interfaz, el estado y el sonido |
 | `public/assets/audio/nylon/` | Grabaciones locales de guitarra clásica |

@@ -12,14 +12,26 @@ export function newPattern(bars: number): DrumPattern {
   return Array.from({ length: bars * stepsPerBar }, () => [])
 }
 
+export function hasHits(pattern: DrumPattern) {
+  return pattern.some(slot => slot.length > 0)
+}
+
+// A pad adds a voice. Only the sequencer can remove one, without changing
+// the other instruments on that subdivision.
+export function setHit(pattern: DrumPattern, drum: Drum, step: number, enabled: boolean) {
+  const slot = pattern[step]!
+  const index = slot.indexOf(drum)
+  if (enabled && index < 0) slot.push(drum)
+  if (!enabled && index >= 0) slot.splice(index, 1)
+}
+
 // Store subdivisions, not timestamps. Hits just before the next downbeat
 // wrap to step zero. Only unisons on the *same* instrument are merged.
-export function captureHit(pattern: DrumPattern, drum: Drum, elapsed: number, bpm: number) {
+export function captureHit(pattern: DrumPattern, drum: Drum, elapsed: number, bpm: number, repeat = false) {
   const step = elapsed * bpm * stepsPerBeat / 60
-  if (step < 0 || step >= pattern.length) return
+  if (step < 0 || !Number.isFinite(step) || (!repeat && step >= pattern.length)) return
   const index = Math.round(step) % pattern.length
-  const voices = pattern[index]!
-  if (!voices.includes(drum)) voices.push(drum)
+  setHit(pattern, drum, index, true)
   return index
 }
 
