@@ -255,9 +255,16 @@
                   <span>Borrar</span>
                 </button>
               </div>
+              <div class="take-mode">
+                <span id="take-label">Grabación</span>
+                <div class="segmented" role="group" aria-labelledby="take-label">
+                  <button id="overdub" aria-pressed="true">Por capas</button>
+                  <button id="single-take" aria-pressed="false">Una vuelta</button>
+                </div>
+              </div>
               <div class="drum-meter" aria-hidden="true"></div>
               <div class="drum-transport">
-                <button id="record-loop" aria-describedby="drum-status">
+                <button id="record-loop" aria-pressed="false" aria-describedby="drum-status">
                   <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
                   Grabar
                 </button>
@@ -272,6 +279,22 @@
               </div>
               <p id="drum-status" role="status"></p>
             </div>
+            <section class="sequencer" aria-labelledby="step-title">
+              <div class="step-heading">
+                <h3 id="step-title">Secuenciador <span>1/16</span></h3>
+                <div id="step-bars" hidden>
+                  <span id="step-bar-label">Compás</span>
+                  <div class="segmented" id="step-pages" role="group" aria-labelledby="step-bar-label"></div>
+                  <label><input type="checkbox" id="step-follow" checked /> Seguir</label>
+                </div>
+                <button id="step-play" class="outline compact" disabled>
+                  <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                  <span>Bucle</span>
+                </button>
+              </div>
+              <p id="step-help">Toca una casilla para añadir o quitar un golpe. Cada pulso tiene cuatro pasos.<span class="sr-only"> Usa las flechas para moverte y Espacio o Entrar para editar.</span></p>
+              <div id="step-grid" role="group" aria-label="Pasos de batería" aria-describedby="step-help"></div>
+            </section>
           </div>
         </section>
         <section class="downloads" aria-labelledby="download-heading">
@@ -356,8 +379,12 @@
         <h3>Grabar un ritmo</h3>
         <p>En <strong>Crear</strong>, toca las piezas de la batería con uno o varios dedos. Prueba el bombo (Kick) en los pulsos 1 y 3, y la caja (Snare) en el 2 y el 4.</p>
         <p>Elige 1, 2 o 4 compases y pulsa <strong>Grabar</strong>. Cuenta cuatro clics al tempo de arriba y empieza cuando aparezca <strong>Grabando</strong>. La entrada siempre suena. Durante la toma y la reproducción puedes silenciar el metrónomo.</p>
-        <p>Al terminar, el ritmo se repite automáticamente. Cada golpe se ajusta a la semicorchea más cercana, una de las cuatro divisiones de cada pulso. <strong>Detener</strong> conserva lo que tocaste y <strong>Bucle</strong> reproduce solo la batería.</p>
-        <p>Con <strong>Acompañar cifrado</strong> activo, el ritmo se repite con los acordes al pulsar <strong>Escuchar</strong> y se incluye en WAV y MIDI. Una grabación nueva sustituye a la anterior. Recargar la página borra el ritmo.</p>
+        <p>En <strong>Por capas</strong>, toca el bombo en la primera vuelta y añade la caja en la siguiente. Oirás lo anterior mientras grabas. Pulsa <strong>Detener</strong> para terminar. Puedes volver a grabar encima o pulsar <strong>Bucle</strong> para escuchar solo la batería.</p>
+        <p>Elige <strong>Una vuelta</strong> para grabar un ritmo nuevo y escucharlo en bucle al terminar. Una toma vacía conserva el ritmo anterior. <strong>Borrar</strong> quita el ritmo y permite deshacer.</p>
+        <h3>Editar el ritmo</h3>
+        <p>El <strong>Secuenciador</strong> muestra una fila por pieza y su número MIDI. Cada golpe se ajusta a la semicorchea más cercana. Toca una casilla para añadirlo o quitarlo, incluso durante el bucle. Con el teclado, usa las flechas y Espacio o Entrar.</p>
+        <p>En ritmos de varios compases, elige un compás para editarlo o activa <strong>Seguir</strong> para ver el que suena. Si acortas el ritmo, los compases ocultos se conservan hasta que los borres o sustituyas la toma.</p>
+        <p>Con <strong>Acompañar cifrado</strong> activo, el ritmo se repite con los acordes al pulsar <strong>Escuchar</strong> y se incluye en WAV y MIDI. Recargar la página borra el ritmo.</p>
         <h3>Coloca los dedos</h3>
         <p>Mira la guitarra de frente. La cuerda más gruesa es la sexta y está a la izquierda. Cuenta los trastes hacia abajo. La franja clara indica la cejuela cuando ves el primer traste. En posiciones más altas, guíate por los números del mástil.</p>
         <ul class="guide-key">

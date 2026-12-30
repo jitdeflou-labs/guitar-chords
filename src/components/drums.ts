@@ -1,7 +1,8 @@
-import { startDrumLoop, type Phase } from '../lib/audio/drum-loop.ts'
-import { strike } from '../lib/audio/drums.ts'
+import { startDrumLoop, type DrumMode, type Phase } from '../lib/audio/drum-loop.ts'
+import { strike, type UpdateDrum } from '../lib/audio/drums.ts'
 import { audioContext } from '../lib/audio/samples.ts'
-import { newPattern, stepsPerBar, stepsPerBeat, type Drum, type DrumPattern } from '../lib/music/drums.ts'
+import { hasHits, newPattern, setHit, stepsPerBar, stepsPerBeat, type Drum, type DrumPattern } from '../lib/music/drums.ts'
+import { bindSequencer } from './sequencer.ts'
 import { element } from './ui.ts'
 
 type Transport = {
@@ -63,9 +64,9 @@ function makeMeter() {
     group.append(String(beat), row)
     meter.append(group)
   }
-  return (pattern?: DrumPattern, step = -1) => {
+  return (pattern?: DrumPattern, step = -1, page = 0) => {
     const current = step % stepsPerBar
-    const start = step - current
+    const start = step < 0 ? page * stepsPerBar : step - current
     cells.forEach((cell, i) => {
       cell.classList.toggle('note', !!pattern?.[start + i]?.length)
       cell.classList.toggle('now', current === i)
@@ -85,93 +86,159 @@ export function bindDrums(transport: Transport) {
   const stop = button('#stop-drums')
   const erase = button('#erase-loop')
   const mix = button('#drum-mix')
+  const overdub = button('#overdub')
+  const single = button('#single-take')
+  const stepPlay = button('#step-play')
   const status = element('#drum-status')
   const lengths = document.querySelectorAll<HTMLButtonElement>('.take-settings [data-bars]')
   const voices = new Set<AudioBufferSourceNode>()
   const meter = makeMeter()
+  const sequencer = bindSequencer(editStep, page => {
+    if (!session && !updateMix) meter(pattern, -1, page)
+  })
   let valid = true
+  let layered = true
   let bars = 1
-  let pattern: DrumPattern | undefined
-  let removed: DrumPattern | undefined
+  // The selected range shares its slots with the full four bars. Shortening
+  // the loop can hide later notes without deleting them.
+  let track = newPattern(4)
+  let pattern: DrumPattern = track.slice(0, stepsPerBar)
+  let draft: DrumPattern | undefined
+  let removed: { track: DrumPattern, bars: number } | undefined
   let session: ReturnType<typeof startDrumLoop> | undefined
   let taking = false
-  let following = false
+  let updateMix: UpdateDrum | undefined
   let mixed = true
+  let current = -1
 
   function report(text: string) {
     if (status.textContent !== text) status.textContent = text
   }
 
-  const flash = bindPads(id => {
+  function instructions() {
+    return layered
+      ? 'Tras cuatro pulsos, suma golpes en cada vuelta hasta pulsar Detener.'
+      : 'Tras cuatro pulsos, graba una sola vuelta para sustituir el ritmo.'
+  }
+
+  function playPad(id: Drum) {
     try {
       const context = audioContext()
       if (context.state !== 'running') {
         void context.resume().catch(() => report('Activa el sonido e inténtalo de nuevo.'))
       }
-      session?.capture(id)
-      flash(id)
+      const step = session?.capture(id)
       strike(context.destination, id, context.currentTime, voices)
+      if (step !== undefined) noteChanged(id, step)
+      flash(id)
     } catch {
       report('No se pudo tocar la batería. Vuelve a intentarlo.')
     }
-  })
+  }
+  const flash = bindPads(playPad)
+
+  function noteChanged(id: Drum, step: number) {
+    const data = draft ?? pattern
+    sequencer.refresh(id, step)
+    if (section.dataset.phase !== 'count') meter(data, current, sequencer.page())
+    if (!draft) {
+      removed = undefined
+      transport.changed()
+      controls()
+    }
+  }
+
+  function editStep(id: Drum, step: number) {
+    const update = session?.update ?? updateMix
+    if (!update) transport.stop()
+    const data = draft ?? pattern
+    const enabled = !data[step]!.includes(id)
+    setHit(data, id, step, enabled)
+    update?.(step, id, enabled)
+    noteChanged(id, step)
+    if (!update) {
+      report(instructions())
+      if (enabled) playPad(id)
+    }
+  }
 
   function controls() {
-    const busy = !!session || following
+    const busy = !!session || !!updateMix
+    const filled = hasHits(pattern)
     record.disabled = !valid || taking
-    play.disabled = !valid || !pattern || busy
+    record.setAttribute('aria-pressed', String(taking))
+    overdub.disabled = single.disabled = taking
+    overdub.setAttribute('aria-pressed', String(layered))
+    single.setAttribute('aria-pressed', String(!layered))
+    play.disabled = !valid || !filled || busy
     stop.disabled = !busy
-    erase.disabled = taking || !(pattern || removed)
+    stepPlay.disabled = !busy && play.disabled
+    stepPlay.classList.toggle('running', busy)
+    stepPlay.setAttribute('aria-label', busy ? 'Detener batería desde el secuenciador' : 'Bucle del secuenciador')
+    element('#step-play span').textContent = busy ? 'Detener' : 'Bucle'
+    erase.disabled = taking || !(hasHits(track) || removed)
     erase.classList.toggle('undo', !!removed)
     element('#erase-loop span').textContent = removed ? 'Deshacer' : 'Borrar'
-    mix.hidden = !pattern
+    mix.hidden = !filled
     mix.disabled = taking
-    mix.setAttribute('aria-checked', String(!!pattern && mixed))
+    mix.setAttribute('aria-checked', String(filled && mixed))
     toggle.disabled = taking
     for (const length of lengths) {
-      length.disabled = taking
+      length.disabled = busy
       length.setAttribute('aria-pressed', String(Number(length.dataset.bars) === bars))
     }
   }
 
   function idle(message = '') {
     delete section.dataset.phase
-    meter(pattern)
+    current = -1
+    sequencer.move(-1)
+    sequencer.show(pattern)
+    meter(pattern, -1, sequencer.page())
     controls()
-    const size = (pattern?.length ?? 0) / stepsPerBar
-    report(message || (pattern
-      ? `Ritmo de ${size === 1 ? '1 compás' : size + ' compases'}. Pulsa Bucle para escucharlo.`
-      : 'Toca las piezas o pulsa Grabar. Entra después de cuatro pulsos.'))
+    report(message || instructions())
   }
 
-  function paint(phase: Phase, step: number, data: DrumPattern) {
+  function paint(phase: Phase, step: number, data: DrumPattern, pass = 1) {
     section.dataset.phase = phase
+    current = phase === 'count' ? -1 : step
+    sequencer.move(current)
     meter(phase === 'count' ? undefined : data, step)
     if (phase === 'count') return report('Precuenta · Entra después del 4')
     const bar = Math.floor(step / stepsPerBar) + 1
-    const action = phase === 'record' ? 'Grabando' : following ? 'Con el cifrado' : 'En bucle'
+    const action = phase === 'record'
+      ? layered ? 'Grabando · Vuelta ' + pass : 'Grabando'
+      : updateMix ? 'Con el cifrado' : 'En bucle'
     report(`${action} · Compás ${bar} de ${data.length / stepsPerBar}`)
-    if (phase === 'loop') for (const drum of data[step]!) flash(drum)
+    if (phase === 'loop' || layered) for (const drum of data[step]!) flash(drum)
   }
 
-  function start(recording: boolean) {
+  function start(mode: DrumMode) {
     transport.stop()
-    const data = recording ? newPattern(bars) : pattern!
-    taking = recording
+    // A replacement is provisional until a non-empty take is confirmed.
+    // Overdubs and step edits work on the same live slots as playback.
+    draft = mode === 'take' ? newPattern(bars) : undefined
+    const data = draft ?? pattern
+    sequencer.show(data)
+    taking = mode !== 'loop'
     transport.lock(taking)
     report('Preparando el sonido…')
     function finish(message: string) {
       session = undefined
+      draft = undefined
       taking = false
       transport.lock(false)
       idle(message)
     }
     try {
-      session = startDrumLoop(data, recording, transport.bpm(), {
+      session = startDrumLoop(data, mode, transport.bpm(), {
         click: transport.click, finish,
-        paint: (phase, step) => paint(phase, step, data),
+        paint: (phase, step, pass) => paint(phase, step, data, pass),
         commit() {
-          pattern = data
+          if (!draft) return
+          pattern = draft
+          track = [...pattern, ...newPattern(4 - bars)]
+          draft = undefined
           removed = undefined
           taking = false
           transport.changed()
@@ -186,17 +253,30 @@ export function bindDrums(transport: Transport) {
   }
 
   for (const length of lengths) length.onclick = () => {
-    bars = Number(length.dataset.bars)
-    controls()
+    const value = Number(length.dataset.bars)
+    if (bars === value) return
+    transport.stop()
+    bars = value
+    pattern = track.slice(0, bars * stepsPerBar)
+    transport.changed()
+    idle()
   }
+  function setLayered(enabled: boolean) {
+    layered = enabled
+    if (session || updateMix) controls()
+    else idle()
+  }
+  overdub.onclick = () => setLayered(true)
+  single.onclick = () => setLayered(false)
   toggle.onclick = () => {
     panel.hidden = !panel.hidden
     toggle.setAttribute('aria-expanded', String(!panel.hidden))
     if (panel.hidden && session) transport.stop()
   }
-  record.onclick = () => start(true)
-  play.onclick = () => start(false)
+  record.onclick = () => start(layered ? 'overdub' : 'take')
+  play.onclick = () => start('loop')
   stop.onclick = () => transport.stop(true)
+  stepPlay.onclick = () => session || updateMix ? transport.stop(true) : start('loop')
   mix.onclick = () => {
     transport.stop()
     mixed = !mixed
@@ -205,25 +285,30 @@ export function bindDrums(transport: Transport) {
   }
   erase.onclick = () => {
     transport.stop()
-    const previous = pattern
-    pattern = removed
-    removed = previous
+    if (removed) {
+      bars = removed.bars
+      track = removed.track
+      removed = undefined
+    } else {
+      removed = { track, bars }
+      track = newPattern(4)
+    }
+    pattern = track.slice(0, bars * stepsPerBar)
     transport.changed()
     idle()
   }
 
   idle()
   return {
-    pattern: () => mixed ? pattern : undefined,
+    pattern: () => mixed && hasHits(pattern) ? pattern : undefined,
     isRecording: () => taking,
     update(isValid: boolean) {
       valid = isValid
       controls()
     },
-    follow(step: number) {
-      if (!pattern) return
-      if (!following) {
-        following = true
+    follow(step: number, update: UpdateDrum) {
+      if (!updateMix) {
+        updateMix = update
         controls()
       }
       paint('loop', step, pattern)
@@ -232,8 +317,8 @@ export function bindDrums(transport: Transport) {
       for (const voice of voices) voice.stop()
       voices.clear()
       session?.stop(keepTake)
-      if (following) {
-        following = false
+      if (updateMix) {
+        updateMix = undefined
         idle()
       }
     },

@@ -1,13 +1,14 @@
-import { captureHit, stepsPerBar, stepsPerBeat, type Drum, type DrumPattern } from '../music/drums.ts'
-import { strike } from './drums.ts'
+import { captureHit, hasHits, stepsPerBar, stepsPerBeat, type Drum, type DrumPattern } from '../music/drums.ts'
+import { createDrumQueue } from './drums.ts'
 import { isInBackground } from './page.ts'
 import { clickSample, prepareClick } from './practice-loop.ts'
 import { audioContext } from './samples.ts'
 
 export type Phase = 'count' | 'record' | 'loop'
+export type DrumMode = 'take' | 'overdub' | 'loop'
 type Callbacks = {
   click: () => boolean
-  paint: (phase: Phase, step: number) => void
+  paint: (phase: Phase, step: number, pass: number) => void
   commit: () => void
   finish: (message: string) => void
 }
@@ -21,22 +22,23 @@ function fallback(context: AudioContext) {
   return buffer
 }
 
-export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number, callbacks: Callbacks) {
+export function startDrumLoop(pattern: DrumPattern, mode: DrumMode, bpm: number, callbacks: Callbacks) {
   const context = audioContext()
   const bus = context.createGain()
   bus.connect(context.destination)
   const voices = new Set<AudioBufferSourceNode>()
   const clickLevels = new Map<AudioBufferSourceNode, GainNode>()
   const interval = 60 / bpm / stepsPerBeat
-  const first = record ? -stepsPerBar : 0
-  const playback = record ? pattern.length : 0
+  const first = mode === 'loop' ? 0 : -stepsPerBar
+  const playback = mode === 'take' ? pattern.length : 0
+  const queue = createDrumQueue(bus, voices)
+  const monitored = new Map<Drum, number>()
   let next = first
   let painted = first - 1
   let origin = Infinity
   let timer: number | undefined
   let stopped = false
-  let taking = record
-  const hasHits = () => pattern.some(slot => slot.length > 0)
+  let taking = mode !== 'loop'
 
   function release(voice: AudioBufferSourceNode) {
     if (!voices.delete(voice)) return
@@ -49,6 +51,8 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
   function stop(keep = false, message = '') {
     if (stopped) return
     stopped = true
+    queue.clear()
+    monitored.clear()
     window.clearTimeout(timer)
     const now = context.currentTime
     bus.gain.setTargetAtTime(0, now, 0.003)
@@ -58,7 +62,7 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
       for (const voice of voices) release(voice)
       bus.disconnect()
     }, 50)
-    if (taking && keep && hasHits()) callbacks.commit()
+    if (taking && keep && hasHits(pattern)) callbacks.commit()
     callbacks.finish(message)
   }
 
@@ -95,24 +99,25 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
       if (isInBackground() || context.state !== 'running') return stop()
       const now = context.currentTime
       const current = Math.floor((now - origin) / interval)
-      if (taking && current >= playback) {
-        if (!hasHits()) return stop(false, 'No se grabaron golpes. Vuelve a intentarlo.')
+      if (mode === 'take' && taking && current >= playback) {
+        if (!hasHits(pattern)) return stop(false, 'No se grabaron golpes. Vuelve a intentarlo.')
         taking = false
         callbacks.commit()
       }
       if (current >= first && current !== painted) {
         painted = current
-        if (current < 0) callbacks.paint('count', current + stepsPerBar)
-        else callbacks.paint(taking ? 'record' : 'loop', current % pattern.length)
+        if (current < 0) callbacks.paint('count', current + stepsPerBar, 0)
+        else callbacks.paint(taking ? 'record' : 'loop', current % pattern.length, 1 + Math.floor(current / pattern.length))
       }
       // Skip missed steps instead of replaying a burst after a stalled frame.
       next = Math.max(next, current)
       while (origin + next * interval <= now + 0.1) {
         const when = origin + next * interval
-        if (next >= playback && !hasHits()) break
+        if (mode === 'take' && taking && next >= playback && !hasHits(pattern)) break
         if (next % stepsPerBeat === 0 && (next < 0 || callbacks.click())) pulse(when, next)
         if (next >= playback) {
-          for (const drum of pattern[next % pattern.length]!) strike(bus, drum, when, voices)
+          const slot = next % pattern.length
+          queue.schedule(slot, when, pattern[slot]!, drum => monitored.get(drum) === next)
         }
         next++
       }
@@ -123,14 +128,21 @@ export function startDrumLoop(pattern: DrumPattern, record: boolean, bpm: number
 
   void start().catch(() => stop(false, 'No se pudo iniciar la batería. Vuelve a intentarlo.'))
   return {
-    stop,
+    stop, update: queue.update,
     capture(drum: Drum) {
       if (stopped || !taking) return
-      const scheduled = next > playback && !pattern[0]!.includes(drum)
-      const slot = captureHit(pattern, drum, context.currentTime - origin, bpm)
-      // An early downbeat can arrive inside the look-ahead window, after
-      // the first pass has already queued the other voices on step zero.
-      if (slot === 0 && scheduled) strike(bus, drum, origin + playback * interval, voices)
+      const elapsed = context.currentTime - origin
+      const slot = captureHit(pattern, drum, elapsed, bpm, mode === 'overdub')
+      if (slot === undefined) return
+      if (mode === 'overdub') {
+        // The live pad already sounded. Suppress only this occurrence, even
+        // when the hit rounds forward across a bar or loop boundary.
+        monitored.set(drum, Math.round(elapsed * bpm * stepsPerBeat / 60))
+        queue.update(slot, drum, false)
+      } else if (slot === 0) {
+        // A last-moment hit in a single take can join the queued downbeat.
+        queue.update(slot, drum, true)
+      }
       return slot
     },
   }

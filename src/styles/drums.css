@@ -29,7 +29,7 @@
   display: grid;
   grid-template-columns: 1.45fr minmax(19.5rem, 1fr);
   align-items: center;
-  gap: clamp(1.25rem, 4cqi, 3rem);
+  gap: 1rem clamp(1.25rem, 4cqi, 3rem);
   margin-top: .55rem;
 }
 .kit {
@@ -121,7 +121,7 @@
   border: .24cqi solid #bbc4ac;
 }
 .kit .cymbal {
-  color: #422902;
+  color: #301a02;
   background:
     repeating-radial-gradient(circle, transparent 0, transparent .33cqi, #71471933 .39cqi, #fffce94a .49cqi),
     conic-gradient(from -35deg, #ce9137, #f2c876 11%, #b87727 23%, #fce0a3 36%, #df9c41 49%, #f3ca79 63%, #cd8c3d 71%, #ffe3a2 88%, #ce9137);
@@ -158,6 +158,17 @@
 .drum-controls { min-width: 0; }
 .take-settings { justify-content: space-between; font-size: .94rem; }
 .take-settings button { min-width: 44px; }
+.take-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .6rem;
+  font-size: .94rem;
+}
+.take-mode .segmented { display: grid; grid-template-columns: 1fr 1fr; }
+.take-mode button { padding-inline: .65em; font-size: .96em; }
 #erase-loop { color: var(--muted); font-size: .9rem; gap: .25rem; }
 #erase-loop.undo .icon { display: none; }
 .drum-meter {
@@ -194,7 +205,7 @@
   font-weight: 650;
   border: 1.5px solid currentColor;
 }
-#record-loop:not(:disabled):active, .drums[data-phase=record] #record-loop {
+#record-loop:not(:disabled):active, #record-loop[aria-pressed=true] {
   color: white;
   background: #aa3027;
   border-color: #aa3027;
@@ -216,7 +227,7 @@
 }
 @container (max-width: 20rem) {
   .drum-transport button { font-size: .86rem; }
-  .take-settings { gap: .3rem; font-size: .86rem; }
+  .take-settings, .take-mode { gap: .3rem; font-size: .86rem; }
   #erase-loop .icon { display: none; }
   #drum-mix { font-size: .82rem; }
 }
@@ -224,4 +235,5 @@
   .drum-heading, .take-settings, .drum-transport { flex-wrap: wrap; }
   .drum-transport button { flex-basis: 100%; }
   .take-settings #length-label { width: 100%; }
+  .take-mode .segmented { flex-wrap: wrap; display: flex; flex: 1 0 100%; }
 }

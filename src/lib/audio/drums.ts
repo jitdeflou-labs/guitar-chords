@@ -102,4 +102,43 @@ export function strike(output: AudioNode, drum: Drum, when: number, voices?: Set
     source.onended = () => { voices.delete(source); source.disconnect() }
   }
   source.start(Math.max(0, when), Math.max(0, -when))
+  return source
+}
+
+export type UpdateDrum = (step: number, drum: Drum, enabled: boolean) => void
+
+// Both players schedule up to 100 ms ahead. Keep individual sources only
+// until their attack so a step edit never has to restart either player.
+export function createDrumQueue(output: AudioNode, voices: Set<AudioBufferSourceNode>) {
+  const pending = new Map<number, { when: number, notes: Map<Drum, AudioBufferSourceNode> }>()
+
+  function schedule(step: number, when: number, drums: readonly Drum[], skip?: (drum: Drum) => boolean) {
+    const now = output.context.currentTime
+    for (const [id, beat] of pending) if (beat.when <= now) pending.delete(id)
+    const notes = new Map<Drum, AudioBufferSourceNode>()
+    for (const drum of drums) {
+      if (skip?.(drum)) continue
+      const source = strike(output, drum, when, voices)
+      if (source) notes.set(drum, source)
+    }
+    if (when > now) pending.set(step, { when, notes })
+  }
+
+  const update: UpdateDrum = (step, drum, enabled) => {
+    const beat = pending.get(step)
+    if (!beat || beat.when <= output.context.currentTime) return
+    const voice = beat.notes.get(drum)
+    if (voice && !enabled) {
+      voice.stop()
+      voice.onended = null
+      voice.disconnect()
+      voices.delete(voice)
+      beat.notes.delete(drum)
+    } else if (!voice && enabled) {
+      const source = strike(output, drum, beat.when, voices)
+      if (source) beat.notes.set(drum, source)
+    }
+  }
+
+  return { schedule, update, clear: () => pending.clear() }
 }

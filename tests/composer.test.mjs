@@ -1,10 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { positions } from '../src/data/chords/catalog.ts'
-import { newPattern } from '../src/lib/music/drums.ts'
+import { captureHit, newPattern, setHit } from '../src/lib/music/drums.ts'
 import { parseChart } from '../src/lib/music/song.ts'
 import { midiNumber, sounding } from '../src/lib/music/strings.ts'
 import { audioContext, sampleBank } from '../src/lib/audio/samples.ts'
+import { drumBuffer } from '../src/lib/audio/drums.ts'
 import { planSong } from '../src/lib/audio/song-plan.ts'
 import { playSong, renderMidi, renderWav } from '../src/lib/audio/composer.ts'
 
@@ -361,6 +362,24 @@ test('MIDI repeats percussion on channel 10 and keeps all guitar messages and du
   }
 })
 
+test('MIDI follows recorded layers and corrected steps across both bars, including the last sixteenth', async () => {
+  const drums = newPattern(2)
+  const bpm = 120
+  captureHit(drums, 'kick', 0, bpm, true)
+  captureHit(drums, 'kick', 4, bpm, true)
+  captureHit(drums, 'snare', 4.5, bpm, true)
+  captureHit(drums, 'hat', 8, bpm, true)
+  setHit(drums, 'snare', 4, false)
+  setHit(drums, 'snare', 20, true)
+  setHit(drums, 'crashR', 31, true)
+  const events = await readMidi(renderMidi({ ...song('C | Am | Dm | G7', 'strum', bpm), drums }))
+  const notes = events.filter(([, status]) => status === 0x99)
+  assert.deepEqual(notes.map(([tick, , key]) => [tick / 240, key]), [
+    [0, 36], [0, 42], [20, 38], [31, 57],
+    [32, 36], [32, 42], [52, 38], [63, 57],
+  ])
+})
+
 test('guitar and kit start together, including the final subdivision at 180 BPM and the next pass', async t => {
   const { starts, advance } = mockAudio(t)
   const drums = newPattern(1)
@@ -379,6 +398,33 @@ test('guitar and kit start together, including the final subdivision at 180 BPM 
   const before = slots.length
   await advance(1000)
   assert.equal(slots.length, before)
+})
+
+test('editing an upcoming step in the mix preserves the other voice and the guitar clock', async t => {
+  const { starts, advance, stops } = mockAudio(t)
+  const drums = newPattern(1)
+  drums[4].push('kick', 'hat')
+  let edit
+  const chords = []
+  const cancel = playSong({ ...song('D | D'), drums }, false, i => chords.push(i),
+    assert.fail, assert.fail, undefined, undefined, (_, update) => { edit = update })
+  await advance(475)
+  const before = stops.length
+  for (const [drum, enabled] of [['kick', false], ['snare', true]]) {
+    setHit(drums, drum, 4, enabled)
+    edit(4, drum, enabled)
+  }
+  assert.equal(stops.length, before + 1)
+  await advance(2200)
+  const hits = starts.filter(([buffer]) => typeof buffer === 'object')
+  const expected = ['kick', 'hat', 'snare', 'hat', 'snare']
+  assert.equal(hits.length, expected.length)
+  for (const [i, [buffer, time]] of hits.entries()) {
+    assert.equal(buffer, drumBuffer(audioContext(), expected[i]))
+    assert.equal(Math.round((time - starts[0][1]) * 1000), i < 3 ? 500 : 2500)
+  }
+  assert.deepEqual(chords, [0, 1])
+  cancel()
 })
 
 test('WAV carries the cymbal tail into the following chunk without a fresh attack', async t => {

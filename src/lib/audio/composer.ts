@@ -1,6 +1,6 @@
 import type { Song } from '../music/song.ts'
 import { drumHits, stepsPerBeat } from '../music/drums.ts'
-import { strike } from './drums.ts'
+import { createDrumQueue, strike, type UpdateDrum } from './drums.ts'
 import { audioContext, sampleBank, type Sample } from './samples.ts'
 import { planSong } from './song-plan.ts'
 import { beatsPerBar, clickSample, prepareClick } from './practice-loop.ts'
@@ -55,12 +55,13 @@ export function playSong(
   song: Song, loop: boolean | (() => boolean), onStep: (index: number) => void,
   onEnd: () => void, onError: () => void,
   metronome?: () => boolean, onClickUnavailable?: () => void,
-  onDrumStep?: (step: number) => void,
+  onDrumStep?: (step: number, update: UpdateDrum) => void,
 ): () => void {
   let stopped = false
   let timer: number | undefined
   let paint: number | undefined
   let output: GainNode | undefined
+  let queue: ReturnType<typeof createDrumQueue> | undefined
   const voices = new Set<AudioBufferSourceNode>()
 
   function stop() {
@@ -68,6 +69,7 @@ export function playSong(
     stopped = true
     window.clearTimeout(timer)
     window.clearTimeout(paint)
+    queue?.clear()
     if (output) {
       const now = output.context.currentTime
       output.gain.setTargetAtTime(0, now, 0.003)
@@ -99,7 +101,10 @@ export function playSong(
     if (stopped) return
     if (!steps.length || context.state !== 'running') return finish(onError)
     const bus = context.createGain()
-    if (song.drums) bus.gain.value = 0.72
+    if (song.drums) {
+      bus.gain.value = 0.72
+      queue = createDrumQueue(bus, voices)
+    }
     output = bus
     bus.connect(context.destination)
     const clicks = metronome && context.createGain()
@@ -134,14 +139,15 @@ export function playSong(
         paint = window.setTimeout(() => { if (!stopped) onStep(current) }, (when - now) * 1000)
       }
       // Share the chord origin even if the metronome is muted or unavailable.
-      if (song.drums) {
+      if (song.drums && queue) {
+        const { schedule: scheduleDrums, update } = queue
         const interval = period / stepsPerBeat
         subdivision = Math.max(subdivision, Math.floor((now - origin) / interval))
         while (subdivision < beatCount * stepsPerBeat && origin + subdivision * interval <= now + 0.1) {
           const when = origin + subdivision * interval
           const slot = subdivision++ % song.drums.length
-          for (const drum of song.drums[slot]!) strike(bus, drum, when, voices)
-          if (onDrumStep) window.setTimeout(() => { if (!stopped) onDrumStep(slot) }, (when - now) * 1000)
+          scheduleDrums(slot, when, song.drums[slot]!)
+          if (onDrumStep) window.setTimeout(() => { if (!stopped) onDrumStep(slot, update) }, (when - now) * 1000)
         }
       }
       // Count quarter notes from the same origin as the chords, even for

@@ -38,9 +38,13 @@ Crear comparte el banco de guitarra y el contexto de audio de Explorar. La repro
 
 Las siete piezas se sintetizan una vez en el navegador a 32 kHz. El bombo, la caja y los dos toms combinan una caída de tono con resonancias y ruido de ataque. El hi-hat cerrado y los dos platos crash usan ruido filtrado con distintas resonancias y duraciones. Los mismos sonidos se usan al tocar, repetir y exportar a WAV. El inventario de grabaciones se conserva intacto.
 
-La toma guarda eventos en memoria. El reloj de Web Audio fija el inicio tras cuatro negras al tempo de Crear. La precuenta usa el clic compartido o, si tarda en cargar o falla, un pulso sintético. Las pulsaciones se escuchan en el momento y solo se registran dentro de la toma. Cada compás de 4/4 tiene 16 posiciones. Dos golpes de la misma pieza en la misma posición se fusionan. Las piezas diferentes se superponen. Si el redondeo alcanza el final del bucle, el golpe cae en su inicio.
+El reloj de Web Audio fija el inicio tras cuatro negras al tempo de Crear. La precuenta usa el clic compartido o, si tarda en cargar o falla, un pulso sintético. Las piezas se oyen al tocarlas. Los golpes anteriores al inicio quedan fuera de la grabación.
 
-Con el acompañamiento activo, la batería comparte el origen temporal de los acordes. El patrón vuelve a empezar con cada vuelta del cifrado y termina con él. El WAV conserva las colas de los platos entre bloques. El MIDI reserva el canal 10 para la percusión General MIDI y el canal 1 para la guitarra. Los archivos omiten el clic y la precuenta.
+El secuenciador y la grabación comparten un patrón en memoria. Cada compás de 4/4 tiene 16 pasos. Dos golpes de una pieza en el mismo paso se fusionan. Las piezas diferentes se superponen. Al grabar por capas se redondea el tiempo transcurrido desde el inicio a la semicorchea más cercana y se toma el resto de dividir por la longitud del patrón. Así, un golpe adelantado al final de una vuelta puede caer en el primer paso de la siguiente. El golpe escuchado al tocar se omite en esa misma aparición y se reproduce en las vueltas posteriores.
+
+En **Por capas**, las vueltas comparten un solo origen temporal y una sola precuenta. **Una vuelta** usa un patrón provisional hasta confirmar una toma con golpes. Tanto el bucle como el acompañamiento programan hasta 100 ms de audio por adelantado. Una edición modifica las fuentes pendientes de esa pieza y ese paso sin interrumpir las demás. Si el ataque ya ocurrió, el cambio se escucha en la siguiente repetición.
+
+Con el acompañamiento activo, la batería comparte el origen temporal de los acordes. El patrón vuelve a empezar con cada vuelta del cifrado y termina con él. El WAV conserva las colas de los platos entre bloques. El MIDI reserva el canal 10 para la percusión General MIDI y el canal 1 para la guitarra. Cada paso equivale a 240 pulsos MIDI. Los números de nota visibles en el secuenciador proceden de la misma tabla que la exportación. Los archivos omiten el clic y la precuenta.
 
 ## Práctica y metrónomo
 

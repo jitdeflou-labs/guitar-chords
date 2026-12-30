@@ -65,9 +65,20 @@ El cifrado resalta el acorde activo. Cambiar de sección conserva el texto y la 
 
 El panel plegable aparece junto a los controles de reproducción de Crear. En horizontal, las piezas se sitúan a la izquierda y los controles de la toma a la derecha. En pantallas estrechas se apilan. Solo las piezas capturan el gesto táctil para permitir golpes simultáneos. El resto del panel permite desplazar la página.
 
-Se puede practicar sin cifrado. Cuatro pulsos visibles y audibles preceden a cada toma. Los indicadores muestran el pulso y sus cuatro subdivisiones. El tempo se fija durante la precuenta y la toma. Al terminar se activa el bucle. Se puede detener, cambiar el tempo y volver a reproducirlo.
+Se puede practicar sin cifrado. Cada toma empieza con cuatro pulsos visibles y audibles. El tempo y la duración se fijan durante la grabación. El indicador superior muestra el pulso y sus cuatro subdivisiones. **Bucle** permite escuchar la batería sola desde cualquiera de los dos paneles.
 
-La duración elegida corresponde a la próxima toma. **Detener** durante la grabación conserva los golpes y deja el resto del patrón en silencio. Una toma vacía, una precuenta cancelada o una interrupción al cambiar de sección conservan el último ritmo completo. **Limpiar** actúa sobre los acordes y **Borrar** sobre el ritmo. El interruptor **Acompañar cifrado** permite oír y descargar la progresión con o sin batería.
+- **Por capas** es el modo inicial. Al final de 1, 2 o 4 compases se vuelve al principio y se siguen grabando golpes sobre el ritmo anterior. El contador indica la vuelta y el compás. Dejar pasar una vuelta en silencio conserva las notas. **Detener** termina la toma y se puede volver a grabar encima.
+- **Una vuelta** prepara un ritmo nuevo. Al completar la vuelta, una toma con golpes sustituye al ritmo anterior y empieza a sonar en bucle. **Detener** permite conservar una toma parcial. El ritmo anterior se conserva si la toma queda vacía, se cancela la precuenta o se cambia de sección durante la grabación.
+
+### Secuenciador de batería
+
+Una fila por pieza permite ver su número MIDI y los 16 pasos del compás. Los cuatro grupos empiezan en los pasos 1, 5, 9 y 13. En pantallas estrechas, los pulsos 3 y 4 aparecen debajo de los dos primeros. Los golpes activos llevan un punto y el cursor de reproducción resalta una columna.
+
+Al pulsar una casilla apagada se añade el golpe. Con el ritmo detenido se escucha también la pieza. Al pulsar una casilla activa se quita solo ese golpe. Se puede editar durante la grabación, en el bucle y mientras la batería acompaña al cifrado. Las flechas recorren pasos y piezas, Inicio y Fin llevan a los extremos de la fila y Espacio o Entrar cambian la casilla.
+
+**Seguir** muestra el compás que suena. Elegir un compás o editar un paso durante la reproducción fija la vista. Un punto en el selector identifica el compás en reproducción. Al reducir la duración se ocultan los compases posteriores y al ampliarla se recuperan. **Borrar** retira todo el ritmo, incluidos los compases ocultos. **Deshacer** recupera el patrón y la duración anteriores hasta la siguiente edición.
+
+**Limpiar** actúa sobre los acordes. El interruptor **Acompañar cifrado** permite oír y descargar la progresión con o sin batería. El patrón se mantiene en memoria al cambiar de sección y se pierde al recargar la página.
 
 ## Decisiones de interacción
 
