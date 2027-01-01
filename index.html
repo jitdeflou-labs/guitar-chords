@@ -196,6 +196,7 @@
             <div class="segmented" role="group" aria-label="Interpretación">
               <button id="strum-mode" aria-pressed="true">Rasgueo</button>
               <button id="arp-mode" aria-pressed="false">Arpegio</button>
+              <button id="pattern-mode" aria-pressed="false" aria-controls="strum-lab" title="Laboratorio de rasgueos">Patrón</button>
             </div>
             <div class="song-tempo">
               <button id="song-slower" aria-label="Bajar tempo">−</button>
@@ -281,7 +282,11 @@
             </div>
             <section class="sequencer" aria-labelledby="step-title">
               <div class="step-heading">
-                <h3 id="step-title">Secuenciador <span>1/16</span></h3>
+                <h3 id="step-title">Secuenciador <span id="step-unit">1/16</span></h3>
+                <button id="toggle-lab" class="outline compact" aria-controls="strum-lab" aria-expanded="false">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18m-4-4 4 4 4-4M18 21V3m-4 4 4-4 4 4"/></svg>
+                  Laboratorio de rasgueos
+                </button>
                 <div id="step-bars" hidden>
                   <span id="step-bar-label">Compás</span>
                   <div class="segmented" id="step-pages" role="group" aria-labelledby="step-bar-label"></div>
@@ -291,6 +296,35 @@
                   <svg class="icon filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
                   <span>Bucle</span>
                 </button>
+              </div>
+              <div id="strum-lab" hidden>
+                <div class="lab-tools">
+                  <select id="strum-preset" aria-label="Rasgueo del compás seleccionado">
+                    <option value="pulse">A pulso</option>
+                    <option value="syncopation" selected>Contratiempo</option>
+                    <option value="offbeat">Solo en los «y»</option>
+                    <option value="custom" disabled>Personalizado</option>
+                    <option value="empty">Vaciar compás</option>
+                  </select>
+                  <div class="segmented" role="group" aria-label="Subdivisión">
+                    <button id="eighths" aria-pressed="true" aria-label="Corcheas">1/8</button>
+                    <button id="sixteenths" aria-pressed="false" aria-label="Semicorcheas">1/16</button>
+                  </div>
+                  <div class="lab-mix" role="group" aria-label="Pistas de la mezcla">
+                    <button id="guitar-mix" aria-pressed="true">Guitarra</button>
+                    <button id="kit-mix" aria-pressed="true">Batería</button>
+                  </div>
+                  <button id="lab-click" class="outline compact" aria-pressed="true" title="Metrónomo"></button>
+                  <div class="lab-listen">
+                    <b id="lab-chord"></b>
+                    <button id="lab-play" class="primary compact" aria-label="Escuchar mezcla">Escuchar</button>
+                    <button id="lab-repeat" class="outline" aria-label="Repetir cifrado" aria-pressed="false">
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <p id="lab-key"><span><b>↓</b> Abajo</span><span><b>↑</b> Arriba</span><span><b>↓</b> Sin tocar</span><span><b>×</b> Silencio</span><span>Toca una casilla para editarla.</span></p>
+                <p id="lab-tip" role="status"></p>
               </div>
               <p id="step-help">Toca una casilla para añadir o quitar un golpe. Cada pulso tiene cuatro pasos.<span class="sr-only"> Usa las flechas para moverte y Espacio o Entrar para editar.</span></p>
               <div id="step-grid" role="group" aria-label="Pasos de batería" aria-describedby="step-help"></div>
@@ -307,6 +341,7 @@
             <button data-format="pdf"><b>PDF</b>Cifrado</button>
             <button data-format="mid"><b>MIDI</b>Notas</button>
           </div>
+          <p id="silent-mix" class="download-help" hidden>Activa una pista con notas para descargar WAV o MIDI.</p>
           <p id="download-status" role="status"></p>
           <p class="download-help">WAV y MIDI incluyen una vuelta sin metrónomo. Descarga tu música antes de cerrar o recargar la página.</p>
         </section>
@@ -376,6 +411,10 @@
         <p>Elige un tempo de 40 a 180 BPM. El <strong>Metrónomo</strong> empieza activado. Púlsalo para silenciarlo o volver a oírlo sin detener la guitarra.</p>
         <p>Pulsa las flechas de <strong>Repetir</strong> junto a la barra final. Los dos puntos indican que volverás al primer compás. Si desactivas la repetición, la vuelta termina en la doble barra. Editar los acordes, el tempo o la interpretación detiene el sonido. Puedes ir a Explorar y volver sin perder el texto.</p>
         <p>El título y el autor son opcionales. Descarga el audio en WAV, el cifrado con diagramas en PDF o las notas en MIDI para seguir editando. El PDF refleja la barra de repetición. El WAV y el MIDI duran una vuelta y no incluyen el metrónomo.</p>
+        <h3>Laboratorio de rasgueos</h3>
+        <p>En <strong>Crear</strong>, elige <strong>Patrón</strong>. Prueba <strong>Contratiempo</strong> con un solo acorde. En el pulso 3 baja la mano sin tocar las cuerdas y vuelve a tocarlas al subir en el «y».</p>
+        <p>Toca una casilla de guitarra para cambiar de dirección, apagar las cuerdas (×) o pasar sin tocar (borde punteado). Al pasar, deja sonar el acorde anterior hasta el próximo rasgueo o cambio de acorde. El selector de rasgueos modifica solo el compás visible. Si hay golpes entre corcheas, se muestra 1/16 para que puedas verlos todos.</p>
+        <p>El patrón de 1, 2 o 4 compases se repite sobre el cifrado. <strong>Escuchar</strong> reproduce la mezcla. Toca <strong>Guitarra</strong> para tocar tú con la batería, o silencia ambas pistas para practicar con el metrónomo. Los archivos WAV y MIDI incluyen solo las pistas activas. <strong>Bucle</strong> y <strong>Grabar</strong> siguen siendo exclusivos de la batería.</p>
         <h3>Grabar un ritmo</h3>
         <p>En <strong>Crear</strong>, toca las piezas de la batería con uno o varios dedos. Prueba el bombo (Kick) en los pulsos 1 y 3, y la caja (Snare) en el 2 y el 4.</p>
         <p>Elige 1, 2 o 4 compases y pulsa <strong>Grabar</strong>. Cuenta cuatro clics al tempo de arriba y empieza cuando aparezca <strong>Grabando</strong>. La entrada siempre suena. Durante la toma y la reproducción puedes silenciar el metrónomo.</p>

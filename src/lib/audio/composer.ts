@@ -2,7 +2,7 @@ import type { Song } from '../music/song.ts'
 import { drumHits, stepsPerBeat } from '../music/drums.ts'
 import { createDrumQueue, strike, type UpdateDrum } from './drums.ts'
 import { audioContext, sampleBank, type Sample } from './samples.ts'
-import { planSong } from './song-plan.ts'
+import { planSong, strumAttacks, strumRelease, type StrumSlot } from './song-plan.ts'
 import { beatsPerBar, clickSample, prepareClick } from './practice-loop.ts'
 import { isInBackground } from './page.ts'
 
@@ -10,23 +10,29 @@ export { renderMidi } from './midi.ts'
 
 type Attack = { sample: Sample, delay: number, release: number }
 
-async function prepare(song: Song) {
+async function prepare(song: Song, live = false) {
   const bank = sampleBank()
-  const { steps, duration } = planSong(song)
+  const { steps, grid, duration } = planSong(song)
+  const samples = new Map<string, Sample>()
+  // The next edit can turn any empty cell into a stroke. Load each required
+  // string once, even when the current pattern has no attack on that chord.
+  if (live && grid.length) {
+    const unique = new Map(grid.flatMap(cell => cell.notes.map(note => [note.sample, note] as const)))
+    await Promise.all([...unique].map(async ([key, note]) => samples.set(key, await bank.load(note))))
+  }
   const loaded = await Promise.all(steps.map(async ({ start, attacks }) => ({
     start,
-    attacks: await Promise.all(attacks.map(async ({ note, delay, release }) => ({
+    attacks: live && grid.length ? [] : await Promise.all(attacks.map(async ({ note, delay, release }) => ({
       sample: await bank.load(note), delay, release,
     }))),
   })))
-  return { steps: loaded, duration }
+  return { steps: loaded, duration, grid, samples }
 }
 
 // Use the same sound graph and string releases for listening and exporting.
 function sound(output: AudioNode, attacks: Attack[], start: number, voices?: Set<AudioBufferSourceNode>) {
-  for (const { sample, delay, release } of attacks) {
+  return attacks.map(({ sample, delay, release }) => {
     const when = start + delay
-    const end = start + release
     const source = output.context.createBufferSource()
     const level = output.context.createGain()
     // Each take is peak-limited to 0.24. Leave headroom for up to six strings.
@@ -34,9 +40,8 @@ function sound(output: AudioNode, attacks: Attack[], start: number, voices?: Set
     source.buffer = sample.buffer
     source.playbackRate.value = sample.playbackRate
     level.gain.setValueAtTime(0, when)
-    level.gain.linearRampToValueAtTime(gain, when + 0.002)
-    level.gain.setValueAtTime(gain, end - 0.016)
-    level.gain.linearRampToValueAtTime(0, end)
+    const peak = when + 0.002
+    level.gain.linearRampToValueAtTime(gain, peak)
     source.connect(level).connect(output)
     if (voices) {
       voices.add(source)
@@ -47,8 +52,71 @@ function sound(output: AudioNode, attacks: Attack[], start: number, voices?: Set
       }
     }
     source.start(when, sample.offset)
-    source.stop(end)
+    function endAt(end: number) {
+      level.gain.setValueAtTime(gain, Math.max(peak, end - 0.016))
+      level.gain.linearRampToValueAtTime(0, end)
+      source.stop(end)
+    }
+    endAt(start + release)
+    return {
+      cancel() {
+        voices?.delete(source)
+        source.onended = null
+        source.stop()
+        source.disconnect()
+        level.disconnect()
+      },
+      retime(end: number) {
+        if (!voices?.has(source)) return
+        level.gain.cancelScheduledValues(peak + 0.0001)
+        endAt(end)
+      },
+    }
+  })
+}
+
+type LiveMix = {
+  guitar: () => boolean
+  drums: () => boolean
+  ready: (refresh: () => void) => void
+}
+
+// Only the current stroke and the short look-ahead window can need repair.
+// A changed cell never retriggers a stroke whose first string already sounded.
+function liveStrums(output: GainNode, voices: Set<AudioBufferSourceNode>, samples: Map<string, Sample>,
+  pattern: NonNullable<Song['strums']>) {
+  const pending = new Set<{ when: number, cell: StrumSlot, direction: string,
+    end: number, strings: ReturnType<typeof sound> }>()
+
+  function schedule(cell: StrumSlot, when: number) {
+    for (const hit of pending) if (hit.end <= output.context.currentTime) pending.delete(hit)
+    const attacks = strumAttacks(cell, pattern)
+    const strings = sound(output, attacks.map(({ note, delay, release }) =>
+      ({ sample: samples.get(note.sample)!, delay, release })), when, voices)
+    pending.add({ when, cell, direction: pattern[cell.index]!, end: when + (attacks[0]?.release ?? 0), strings })
   }
+
+  function refresh() {
+    const now = output.context.currentTime
+    for (const hit of [...pending]) {
+      const { when, cell, direction, strings, end } = hit
+      if (end <= now) continue
+      if (when > now && direction !== pattern[cell.index]) {
+        for (const string of strings) string.cancel()
+        pending.delete(hit)
+        schedule(cell, when)
+      } else if (strings.length) {
+        // An edit to the original cell applies on the next pass. A new
+        // rest ahead must still cut the strings that are sounding now.
+        const nextEnd = when + strumRelease(cell, pattern)
+        if (nextEnd !== end && nextEnd > now) {
+          hit.end = nextEnd
+          for (const string of strings) string.retime(hit.end)
+        }
+      }
+    }
+  }
+  return { schedule, refresh }
 }
 
 export function playSong(
@@ -56,10 +124,18 @@ export function playSong(
   onEnd: () => void, onError: () => void,
   metronome?: () => boolean, onClickUnavailable?: () => void,
   onDrumStep?: (step: number, update: UpdateDrum) => void,
+  mix?: LiveMix,
 ): () => void {
   let stopped = false
   let timer: number | undefined
-  let paint: number | undefined
+  const paints = new Set<number>()
+  function paint(callback: () => void, delay: number) {
+    const id = window.setTimeout(() => {
+      paints.delete(id)
+      if (!stopped) callback()
+    }, delay)
+    paints.add(id)
+  }
   let output: GainNode | undefined
   let queue: ReturnType<typeof createDrumQueue> | undefined
   const voices = new Set<AudioBufferSourceNode>()
@@ -68,7 +144,8 @@ export function playSong(
     if (stopped) return
     stopped = true
     window.clearTimeout(timer)
-    window.clearTimeout(paint)
+    for (const id of paints) window.clearTimeout(id)
+    paints.clear()
     queue?.clear()
     if (output) {
       const now = output.context.currentTime
@@ -97,13 +174,27 @@ export function playSong(
     const click = metronome && prepareClick(context, metronome(), buffer => { tick = buffer }, () => {
       if (!stopped) onClickUnavailable?.()
     })
-    const [{ steps, duration }] = await Promise.all([prepare(song), click])
+    const [{ steps, duration, grid, samples }] = await Promise.all([prepare(song, true), click])
     if (stopped) return
     if (!steps.length || context.state !== 'running') return finish(onError)
     const bus = context.createGain()
-    if (song.drums) {
-      bus.gain.value = 0.72
-      queue = createDrumQueue(bus, voices)
+    const guitar = context.createGain()
+    const kit = context.createGain()
+    guitar.connect(bus)
+    kit.connect(bus)
+    // Keep headroom constant across track mutes, live and offline.
+    if (song.drums || song.strums) bus.gain.value = 0.72
+    if (song.drums) queue = createDrumQueue(kit, voices)
+    const strums = song.strums && grid.length ? liveStrums(guitar, voices, samples, song.strums) : undefined
+    if (mix) {
+      guitar.gain.value = Number(mix.guitar())
+      kit.gain.value = Number(mix.drums())
+      mix.ready(() => {
+        if (stopped) return
+        guitar.gain.setTargetAtTime(Number(mix.guitar()), context.currentTime, 0.003)
+        kit.gain.setTargetAtTime(Number(mix.drums()), context.currentTime, 0.003)
+        strums?.refresh()
+      })
     }
     output = bus
     bus.connect(context.destination)
@@ -134,20 +225,24 @@ export function playSong(
         // A busy main thread may miss a deadline. Resume without a burst of old attacks.
         if (origin + step.start < now) origin = now + 0.012 - step.start
         const when = origin + step.start
-        sound(bus, step.attacks, when, voices)
+        if (!strums) sound(guitar, step.attacks, when, voices)
         const current = index++
-        paint = window.setTimeout(() => { if (!stopped) onStep(current) }, (when - now) * 1000)
+        paint(() => onStep(current), (when - now) * 1000)
       }
       // Share the chord origin even if the metronome is muted or unavailable.
-      if (song.drums && queue) {
-        const { schedule: scheduleDrums, update } = queue
+      if (song.drums || strums) {
         const interval = period / stepsPerBeat
         subdivision = Math.max(subdivision, Math.floor((now - origin) / interval))
         while (subdivision < beatCount * stepsPerBeat && origin + subdivision * interval <= now + 0.1) {
           const when = origin + subdivision * interval
-          const slot = subdivision++ % song.drums.length
-          scheduleDrums(slot, when, song.drums[slot]!)
-          if (onDrumStep) window.setTimeout(() => { if (!stopped) onDrumStep(slot, update) }, (when - now) * 1000)
+          strums?.schedule(grid[subdivision]!, when)
+          if (song.drums && queue) {
+            const { schedule: scheduleDrums, update } = queue
+            const slot = subdivision % song.drums.length
+            scheduleDrums(slot, when, song.drums[slot]!)
+            if (onDrumStep) paint(() => onDrumStep(slot, update), (when - now) * 1000)
+          }
+          subdivision++
         }
       }
       // Count quarter notes from the same origin as the chords, even for
@@ -207,11 +302,13 @@ export async function renderWav(song: Song, isCurrent = () => true): Promise<Blo
     const frames = Math.round(end * rate) - Math.round(start * rate)
     const context = new OfflineAudioContext(1, frames, rate)
     let bus: AudioNode = context.destination
-    if (song.drums) {
+    if (song.drums || song.strums) {
       const mix = context.createGain()
       mix.gain.value = 0.72
       mix.connect(context.destination)
       bus = mix
+    }
+    if (song.drums) {
       for (const { drum, step } of drumHits(song.drums, song.bars.length)) {
         const time = step * 60 / song.bpm / stepsPerBeat
         if (time >= end) break

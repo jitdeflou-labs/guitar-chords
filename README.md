@@ -21,6 +21,17 @@ Dm G7 | C |
 - El tempo admite de 40 a 180 BPM. El **Metrónomo** empieza activado, acentúa el primer pulso y se puede silenciar durante la reproducción. Las flechas de **Repetir** junto a la doble barra final activan el bucle. Al desactivarlo, termina la vuelta actual.
 - El PDF conserva los saltos de sistema, los diagramas y el signo de repetición si está activo. El WAV y el MIDI incluyen una vuelta sin metrónomo. El título y el autor son opcionales. Los archivos se generan en el dispositivo. El texto se conserva al cambiar de sección y se pierde al recargar o cerrar la página.
 
+### Laboratorio de rasgueos
+
+En **Crear**, elige **Patrón** o abre **Laboratorio de rasgueos** en el secuenciador. La fila de guitarra y las siete piezas de la batería comparten tempo, cursor y duración del patrón. La secuencia de 1, 2 o 4 compases se repite desde el principio del cifrado y termina con él. Cada rasgueo utiliza el acorde vigente en ese instante. Con tres acordes, el reparto sigue siendo de tres partes iguales.
+
+1. Prueba `Am | Dm | C | G |` a 72 BPM. Elige **A pulso** para practicar las bajadas. En **Contratiempo**, pasa sin tocar en el pulso 3 y vuelve a entrar al subir en el «y». **Solo en los «y»** trabaja las subidas.
+2. Toca una casilla para cambiar entre ↓ (abajo), ↑ (arriba), × (apagar las cuerdas) y borde punteado (pasar sin tocar). Al pasar, el acorde sigue sonando hasta el próximo ataque, corte o cambio de acorde. El selector de ejercicios y **Vaciar compás** afectan solo a la guitarra del compás visible.
+3. Añade bombo en 1 y 3 y caja en 2 y 4. Pulsa **Escuchar** y edita las dos pistas durante la reproducción. Puedes pasar de corcheas a semicorcheas. Si hay notas o cortes intermedios, la vista se mantiene en 1/16 para que sigan visibles.
+4. Desactiva **Guitarra** para seguir las flechas con el instrumento. **Batería** comparte su estado con **Acompañar cifrado**. Con ambas pistas silenciadas se puede practicar con el clic. El WAV y el MIDI incluyen solo las pistas activas y requieren al menos un ataque en la vuelta. El PDF conserva el cifrado.
+
+Cambiar a **Rasgueo** o **Arpegio** conserva el patrón en memoria. **Grabar** y **Bucle** siguen actuando sobre la batería. Al cerrar o recargar se pierden las ediciones.
+
 ### Para grabar un ritmo
 
 En **Crear**, debajo del tempo, la **Batería** se puede tocar con varios dedos a la vez, incluso sin escribir acordes.

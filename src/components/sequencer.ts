@@ -1,4 +1,5 @@
 import { percussion, stepsPerBar, stepsPerBeat, type Drum, type DrumPattern } from '../lib/music/drums.ts'
+import { bindStrums } from './strums.ts'
 import { element } from './ui.ts'
 
 const tracks: Record<Drum, [string, string]> = {
@@ -11,14 +12,21 @@ const tracks: Record<Drum, [string, string]> = {
   crashR: ['Crash D', 'Crash derecho'],
 }
 
-export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBar: (page: number) => void) {
+export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBar: (page: number) => void, changed: () => void) {
   const grid = element('#step-grid')
   const navigation = element('#step-bars')
   const pages = element('#step-pages')
   const follow = element<HTMLInputElement>('#step-follow')
   const columns: HTMLElement[][] = Array.from({ length: stepsPerBar }, () => [])
   const ids = Object.keys(tracks) as Drum[]
-  const rows = ids.map(() => [] as HTMLButtonElement[])
+  const rows = Array.from({ length: ids.length + 1 }, () => [] as HTMLButtonElement[])
+  let lab = false
+  let coarse = false
+  let detailedDrums = false
+  const strums = bindStrums(changed, draw, () => {
+    if (pattern.length > stepsPerBar) follow.checked = false
+    return page
+  })
   let pattern: DrumPattern
   let page = 0
   let cursor = -1
@@ -47,7 +55,7 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
     button.tabIndex = 0
   }
 
-  function cell(drum: Drum, row: number, column: number) {
+  function cell(drum: Drum | 'guitar', row: number, column: number) {
     const button = document.createElement('button')
     button.dataset.track = drum
     button.dataset.step = String(column + 1)
@@ -63,19 +71,21 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
         else follow.checked = false
       }
       focusCell(button)
-      edit(drum, page * stepsPerBar + column)
+      const index = page * stepsPerBar + column
+      if (drum === 'guitar') strums.edit(index)
+      else edit(drum, index)
     }
     button.onkeydown = event => {
       if (event.ctrlKey || event.altKey || event.metaKey) return
       let x = column
       let y = row
       switch (event.key) {
-        case 'ArrowLeft': x--; break
-        case 'ArrowRight': x++; break
+        case 'ArrowLeft': x -= coarse ? 2 : 1; break
+        case 'ArrowRight': x += coarse ? 2 : 1; break
         case 'ArrowUp': y--; break
         case 'ArrowDown': y++; break
         case 'Home': x = 0; break
-        case 'End': x = stepsPerBar - 1; break
+        case 'End': x = stepsPerBar - (coarse ? 2 : 1); break
         case ' ':
         case 'Enter':
           if (cursor >= 0 && pattern.length > stepsPerBar) follow.checked = false
@@ -84,7 +94,7 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
       }
       event.preventDefault()
       if (pattern.length > stepsPerBar) follow.checked = false
-      rows[y]?.[x]?.focus()
+      if (lab || y > 0) rows[y]?.[x]?.focus()
     }
     rows[row]!.push(button)
     columns[column]!.push(button)
@@ -92,7 +102,7 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
   }
 
   // Two halves sit side by side on a tablet and stack on narrow screens.
-  // The same 112 buttons keep their focus and identity through every pass.
+  // Keep the same cells mounted for keyboard focus through edits and page changes.
   for (const offset of [0, stepsPerBar / 2]) {
     const half = document.createElement('div')
     half.className = 'step-half'
@@ -108,6 +118,14 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
       half.append(count)
       columns[column]!.push(count)
     }
+    const guitar = document.createElement('span')
+    guitar.className = 'step-label'
+    guitar.dataset.track = 'guitar'
+    guitar.textContent = 'Guitarra'
+    half.append(guitar)
+    for (let column = offset; column < offset + stepsPerBar / 2; column++) {
+      half.append(cell('guitar', 0, column))
+    }
     ids.forEach((drum, row) => {
       const name = document.createElement('span')
       const note = document.createElement('small')
@@ -117,19 +135,35 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
       name.append(tracks[drum][0], note)
       half.append(name)
       for (let column = offset; column < offset + stepsPerBar / 2; column++) {
-        half.append(cell(drum, row, column))
+        half.append(cell(drum, row + 1, column))
       }
     })
     grid.append(half)
   }
-  focusCell(rows[0]![0]!)
+  focusCell(rows[1]![0]!)
 
   function mark(step: number, on: boolean) {
     if (step < 0 || Math.floor(step / stepsPerBar) !== page) return
-    for (const node of columns[step % stepsPerBar]!) node.classList.toggle('now', on)
+    const column = step % stepsPerBar
+    for (const node of columns[coarse ? column - column % 2 : column]!) node.classList.toggle('now', on)
+  }
+
+  function extraDrums() {
+    return pattern.some((slot, i) => i % 2 && slot.length)
   }
 
   function draw() {
+    mark(cursor, false)
+    detailedDrums = lab && extraDrums()
+    coarse = lab && strums.resolution(detailedDrums)
+    grid.classList.toggle('eighths', coarse)
+    grid.classList.toggle('with-strums', lab)
+    grid.setAttribute('aria-label', lab ? 'Pasos de guitarra y batería' : 'Pasos de batería')
+    element('#step-unit').textContent = coarse ? '1/8' : '1/16'
+    if (focus && (!lab && focus.dataset.track === 'guitar' || coarse && Number(focus.dataset.step) % 2 === 0)) {
+      focusCell(rows[lab ? 0 : 1]![0]!)
+    }
+    if (lab) strums.draw(rows[0]!, page)
     const bars = pattern.length / stepsPerBar
     navigation.hidden = bars === 1
     selectors.forEach((button, i) => {
@@ -140,9 +174,10 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
     ids.forEach((drum, row) => {
       const [name, description] = tracks[drum]
       const voice = name === description ? name : name + ' · ' + description
-      rows[row]!.forEach((button, column) => {
+      rows[row + 1]!.forEach((button, column) => {
         const index = page * stepsPerBar + column
-        button.setAttribute('aria-label', `${voice}, MIDI ${percussion[drum]}, compás ${page + 1}, paso ${column + 1} de ${stepsPerBar}`)
+        const step = coarse && column % 2 === 0 ? `${column / 2 + 1} de 8` : `${column + 1} de ${stepsPerBar}`
+        button.setAttribute('aria-label', `${voice}, MIDI ${percussion[drum]}, compás ${page + 1}, paso ${step}`)
         button.setAttribute('aria-pressed', String(pattern[index]!.includes(drum)))
       })
     })
@@ -168,18 +203,28 @@ export function bindSequencer(edit: (drum: Drum, step: number) => void, selectBa
   follow.onchange = () => move(cursor)
 
   return {
-    move,
+    move, strums,
+    setLab(enabled: boolean) {
+      lab = enabled
+      element('#strum-lab').hidden = !lab
+      element('#step-help').hidden = lab
+      grid.setAttribute('aria-describedby', lab ? 'lab-key lab-tip' : 'step-help')
+      element('#toggle-lab').setAttribute('aria-expanded', String(lab))
+      draw()
+    },
     page: () => page,
     show(data: DrumPattern) {
       pattern = data
+      strums.resize(pattern.length)
       const bars = data.length / stepsPerBar
       if (page >= bars) page = 0
       if (bars === 1) follow.checked = true
       draw()
     },
     refresh(drum: Drum, step: number) {
+      if (lab && step % 2 && detailedDrums !== extraDrums()) draw()
       if (Math.floor(step / stepsPerBar) !== page) return
-      const button = rows[ids.indexOf(drum)]![step % stepsPerBar]!
+      const button = rows[ids.indexOf(drum) + 1]![step % stepsPerBar]!
       button.setAttribute('aria-pressed', String(pattern[step]!.includes(drum)))
     },
   }

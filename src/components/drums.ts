@@ -11,6 +11,7 @@ type Transport = {
   lock: (busy: boolean) => void
   stop: (keepTake?: boolean) => void
   changed: () => void
+  inMix: () => boolean
 }
 
 function bindPads(hit: (id: Drum) => void) {
@@ -86,6 +87,7 @@ export function bindDrums(transport: Transport) {
   const stop = button('#stop-drums')
   const erase = button('#erase-loop')
   const mix = button('#drum-mix')
+  const kitMix = button('#kit-mix')
   const overdub = button('#overdub')
   const single = button('#single-take')
   const stepPlay = button('#step-play')
@@ -95,7 +97,8 @@ export function bindDrums(transport: Transport) {
   const meter = makeMeter()
   const sequencer = bindSequencer(editStep, page => {
     if (!session && !updateMix) meter(pattern, -1, page)
-  })
+  }, transport.changed)
+  let lab = false
   let valid = true
   let layered = true
   let bars = 1
@@ -150,13 +153,13 @@ export function bindDrums(transport: Transport) {
 
   function editStep(id: Drum, step: number) {
     const update = session?.update ?? updateMix
-    if (!update) transport.stop()
+    if (!update && !transport.inMix()) transport.stop()
     const data = draft ?? pattern
     const enabled = !data[step]!.includes(id)
     setHit(data, id, step, enabled)
     update?.(step, id, enabled)
     noteChanged(id, step)
-    if (!update) {
+    if (!update && !transport.inMix()) {
       report(instructions())
       if (enabled) playPad(id)
     }
@@ -172,15 +175,17 @@ export function bindDrums(transport: Transport) {
     single.setAttribute('aria-pressed', String(!layered))
     play.disabled = !valid || !filled || busy
     stop.disabled = !busy
-    stepPlay.disabled = !busy && play.disabled
-    stepPlay.classList.toggle('running', busy)
-    stepPlay.setAttribute('aria-label', busy ? 'Detener batería desde el secuenciador' : 'Bucle del secuenciador')
-    element('#step-play span').textContent = busy ? 'Detener' : 'Bucle'
+    const canStop = !!session || (!lab && !!updateMix)
+    stepPlay.disabled = !canStop && play.disabled
+    stepPlay.classList.toggle('running', canStop)
+    stepPlay.setAttribute('aria-label', canStop ? 'Detener batería desde el secuenciador' : 'Bucle de solo batería')
+    element('#step-play span').textContent = canStop ? 'Detener' : lab ? 'Solo batería' : 'Bucle'
     erase.disabled = taking || !(hasHits(track) || removed)
     erase.classList.toggle('undo', !!removed)
     element('#erase-loop span').textContent = removed ? 'Deshacer' : 'Borrar'
     mix.hidden = !filled
-    mix.disabled = taking
+    mix.disabled = kitMix.disabled = taking
+    kitMix.setAttribute('aria-pressed', String(mixed))
     mix.setAttribute('aria-checked', String(filled && mixed))
     toggle.disabled = taking
     for (const length of lengths) {
@@ -210,7 +215,9 @@ export function bindDrums(transport: Transport) {
       ? layered ? 'Grabando · Vuelta ' + pass : 'Grabando'
       : updateMix ? 'Con el cifrado' : 'En bucle'
     report(`${action} · Compás ${bar} de ${data.length / stepsPerBar}`)
-    if (phase === 'loop' || layered) for (const drum of data[step]!) flash(drum)
+    if ((phase === 'loop' || layered) && (!updateMix || mixed)) {
+      for (const drum of data[step]!) flash(drum)
+    }
   }
 
   function start(mode: DrumMode) {
@@ -258,8 +265,8 @@ export function bindDrums(transport: Transport) {
     transport.stop()
     bars = value
     pattern = track.slice(0, bars * stepsPerBar)
-    transport.changed()
     idle()
+    transport.changed()
   }
   function setLayered(enabled: boolean) {
     layered = enabled
@@ -277,8 +284,8 @@ export function bindDrums(transport: Transport) {
   play.onclick = () => start('loop')
   stop.onclick = () => transport.stop(true)
   stepPlay.onclick = () => session || updateMix ? transport.stop(true) : start('loop')
-  mix.onclick = () => {
-    transport.stop()
+  mix.onclick = kitMix.onclick = () => {
+    if (!transport.inMix()) transport.stop()
     mixed = !mixed
     transport.changed()
     controls()
@@ -294,16 +301,26 @@ export function bindDrums(transport: Transport) {
       track = newPattern(4)
     }
     pattern = track.slice(0, bars * stepsPerBar)
-    transport.changed()
     idle()
+    transport.changed()
   }
 
   idle()
   return {
-    pattern: () => mixed && hasHits(pattern) ? pattern : undefined,
+    strums: sequencer.strums,
+    mixed: () => mixed,
+    pattern: (live = false) => live || (mixed && hasHits(pattern)) ? pattern : undefined,
     isRecording: () => taking,
-    update(isValid: boolean) {
+    update(isValid: boolean, enabled: boolean) {
       valid = isValid
+      if (enabled !== lab) {
+        lab = enabled
+        sequencer.setLab(lab)
+        if (lab) {
+          panel.hidden = false
+          toggle.setAttribute('aria-expanded', 'true')
+        }
+      }
       controls()
     },
     follow(step: number, update: UpdateDrum) {

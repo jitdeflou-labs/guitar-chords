@@ -274,13 +274,14 @@ function editorFixture(t) {
   }
   get('#clear-score').querySelector = () => get('#clear-score span')
   Object.assign(get('#song-bpm'), { valueAsNumber: 120, disabled: false, validity: { valid: true } })
-  const buttons = { '[data-drum]': Object.keys(percussion), '.take-settings [data-bars]': [1, 2, 4] }
+  const buttons = { '[data-drum]': Object.keys(percussion), '.take-settings [data-bars]': [1, 2, 4],
+    '#formats button': ['wav', 'pdf', 'mid'] }
   Object.assign(document, {
     createElement: node, querySelector: get,
     querySelectorAll(selector) {
       return (buttons[selector] ?? []).map(id => {
         const button = get(id)
-        button.dataset[typeof id === 'number' ? 'bars' : 'drum'] = String(id)
+        button.dataset[selector === '#formats button' ? 'format' : typeof id === 'number' ? 'bars' : 'drum'] = String(id)
         return button
       })
     },
@@ -644,4 +645,142 @@ test('an empty single pass leaves the original notes and the next edit clears it
   cell('kick', 5).onclick()
   assert.doesNotMatch(get('#drum-status').textContent, /No se grabaron/)
   await checkLoop(['snare', 'kick'])
+})
+
+test('the lab shares bar selection, retains hidden gestures and never hides intermediate hits', t => {
+  const { get, tap, cell } = editor(t, true)
+  const pressed = node => node.attributes['aria-pressed']
+  const stroke = step => cell('guitar', step).dataset.stroke
+  const pages = get('#step-pages').children
+  tap(4)
+  pages[3].onclick()
+  cell('hat', 16).onclick()
+  tap('#pattern-mode')
+  assert.equal(pressed(get('#sixteenths')), 'true')
+  assert.equal(get('#eighths').disabled, true)
+  cell('guitar', 2).onclick()
+  cell('hat', 16).onclick()
+  assert.equal(stroke(2), 'up')
+  assert.equal(get('#eighths').disabled, true)
+  tap(1)
+  assert.equal(get('#eighths').disabled, false)
+  tap('#eighths')
+  tap(4)
+  assert.equal(get('#eighths').disabled, true)
+  pages[3].onclick()
+  assert.equal(stroke(2), 'up')
+  const preset = get('#strum-preset')
+  preset.value = 'empty'
+  preset.onchange()
+  assert.equal(get('#eighths').disabled, false)
+  tap('#eighths')
+  assert.equal(stroke(1), 'air')
+  cell('guitar', 1).onclick()
+  cell('kick', 1).onclick()
+  tap('#erase-loop')
+  assert.equal(stroke(1), 'down')
+  tap('#erase-loop')
+  assert.equal(pressed(cell('kick', 1)), 'true')
+  pages[0].onclick()
+  assert.equal(preset.value, 'syncopation')
+  tap('#arp-mode')
+  assert.equal(get('#strum-lab').hidden, true)
+  tap('#toggle-lab')
+  pages[3].onclick()
+  assert.equal(preset.value, 'custom')
+  assert.equal(stroke(1), 'down')
+  assert.equal(stroke(5), 'air')
+  assert.equal(pressed(cell('kick', 1)), 'true')
+})
+
+test('eighth-note keyboard navigation skips hidden cells and preserves adjacent drum rows', t => {
+  const { tap, cell } = editor(t, true)
+  tap('#pattern-mode')
+  let active = cell('kick', 1)
+  active.focus()
+  for (const [key, track, n] of [
+    ['ArrowUp', 'guitar', 1], ['ArrowRight', 'guitar', 3], ['End', 'guitar', 15],
+    ['ArrowLeft', 'guitar', 13], ['ArrowDown', 'kick', 13], ['Home', 'kick', 1],
+  ]) {
+    active.onkeydown({ key, preventDefault() {} })
+    assert.equal(active.tabIndex, -1)
+    active = cell(track, n)
+    assert.equal(active.tabIndex, 0)
+  }
+  tap('#sixteenths')
+  active.onkeydown({ key: 'End', preventDefault() {} })
+  assert.equal(cell('kick', 16).tabIndex, 0)
+  tap('#eighths')
+  assert.equal(cell('kick', 16).tabIndex, -1)
+  assert.equal(cell('guitar', 1).tabIndex, 0)
+  tap('#strum-mode')
+  assert.equal(cell('kick', 1).tabIndex, 0)
+})
+
+test('mute controls share the accompaniment switch and protect silent downloads without losing edits', t => {
+  const { get, tap, cell } = editor(t, true)
+  tap('#pattern-mode')
+  tap('#guitar-mix')
+  assert.ok(get('wav').disabled && get('mid').disabled)
+  assert.equal(get('pdf').disabled, false)
+  assert.ok(!get('#lab-play').disabled)
+  cell('kick', 1).onclick()
+  assert.equal(get('wav').disabled, false)
+  assert.equal(get('mid').disabled, false)
+  tap('#kit-mix')
+  assert.equal(get('#drum-mix').attributes['aria-checked'], 'false')
+  assert.ok(get('mid').disabled)
+  tap('#drum-mix')
+  assert.equal(get('#kit-mix').attributes['aria-pressed'], 'true')
+  assert.equal(get('mid').disabled, false)
+  tap('#lab-repeat')
+  assert.equal(get('#loop-song').attributes['aria-pressed'], 'true')
+  tap('#loop-song')
+  assert.equal(get('#lab-repeat').attributes['aria-pressed'], 'false')
+  tap('#clear-score')
+  assert.equal(cell('guitar', 1).dataset.stroke, 'down')
+  assert.equal(cell('kick', 1).attributes['aria-pressed'], 'true')
+  assert.ok(get('pdf').disabled)
+})
+
+for (const bars of [1, 2, 4]) {
+  test(`switching into the lab and editing guitar during a ${bars}-bar overdub preserves the take`, async t => {
+    const { get, tap, cell, record, phase, checkLoop } = editor(t, true)
+    await record(bars, 'snare')
+    tap('#pattern-mode')
+    assert.equal(get('#lab-play').disabled, true)
+    cell('guitar', 1).onclick({ detail: 0 })
+    assert.equal(phase(), 'record')
+    tap('#arp-mode')
+    assert.equal(phase(), 'record')
+    tap('#stop-drums')
+    tap('#pattern-mode')
+    assert.equal(cell('guitar', 1).dataset.stroke, 'up')
+    await checkLoop(['snare'])
+  })
+}
+
+test('a short chart ignores unplayed bars when protecting exports and shares one metronome', t => {
+  const { get, tap, cell, fields } = editor(t, true)
+  tap('#clear-score')
+  fields()[0].value = 'D |'
+  fields()[0].oninput()
+  tap(2)
+  tap('#arp-mode')
+  tap('#toggle-lab')
+  assert.equal(get('#lab-click').attributes['aria-pressed'], 'false')
+  tap('#lab-click')
+  assert.equal(get('#song-click').attributes['aria-pressed'], 'true')
+  get('#strum-preset').value = 'empty'
+  get('#strum-preset').onchange()
+  get('#step-pages').children[1].onclick()
+  cell('kick', 1).onclick()
+  assert.equal(get('wav').disabled, true)
+  assert.equal(get('mid').disabled, true)
+  assert.equal(get('pdf').disabled, false)
+  get('#step-pages').children[0].onclick()
+  cell('guitar', 1).onclick()
+  assert.equal(get('wav').disabled, false)
+  tap('#toggle-lab')
+  assert.equal(get('#arp-mode').attributes['aria-pressed'], 'true')
 })

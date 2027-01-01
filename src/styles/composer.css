@@ -249,7 +249,7 @@
   #formats button:hover, #inserts button:hover, .song-tempo button:hover, .segmented button[aria-pressed=false]:hover,
   .measure:not(:has([aria-current])):hover { background: var(--tint); }
 }
-@container (max-width: 44rem) {
+@container (max-width: 58rem) {
   .transport { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
 }
 @container (max-width: 34rem) {
@@ -283,4 +283,10 @@
   .song-controls, #formats { grid-template-columns: minmax(0, 1fr); }
   .song-settings .segmented { flex-direction: column; }
   .song-settings .segmented button { border-radius: var(--radius); }
+}
+.song-settings .segmented button { padding-inline: .55em; }
+.song-settings .segmented button:not(:first-child, :last-child) { border-radius: 0; }
+@container (max-width: 29rem) {
+  .song-settings .segmented { flex-basis: 100%; }
+  .song-settings .segmented button { padding-inline: .25em; }
 }
