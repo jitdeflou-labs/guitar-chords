@@ -42,7 +42,8 @@ export function renderMidi(song: Song): Blob {
   // Note Off must precede Note On on a repeated string.
   events.sort((a, b) => a.tick - b.tick || a.status - b.status)
   for (const { tick, status, key } of events) event(tick, status, key, status >= 0x90 ? 88 : 0)
-  event(last, 0xff, 0x2f, 0)
+  // Preserve the bar even if the final gesture is a rest or every track is muted.
+  event(song.bars.length * 4 * resolution, 0xff, 0x2f, 0)
   const header = new Uint8Array([
     77, 84, 104, 100, 0, 0, 0, 6, 0, 0, 0, 1, resolution >> 8, resolution & 255,
     77, 84, 114, 107, 0, 0, 0, 0,

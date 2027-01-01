@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { positions } from '../src/data/chords/catalog.ts'
 import { captureHit, newPattern, setHit } from '../src/lib/music/drums.ts'
+import { strumBar, nextStrum } from '../src/lib/music/strums.ts'
 import { parseChart } from '../src/lib/music/song.ts'
 import { midiNumber, sounding } from '../src/lib/music/strings.ts'
 import { audioContext, sampleBank } from '../src/lib/audio/samples.ts'
@@ -156,7 +157,7 @@ function mockAudio(t) {
   const starts = [], offsets = [], stops = [], painted = [], ticks = []
   const node = {
     connect: next => next, disconnect() {},
-    gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} },
+    gain: { cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} },
   }
   Object.assign(audioContext(), {
     state: 'running',
@@ -441,4 +442,139 @@ test('WAV carries the cymbal tail into the following chunk without a fresh attac
   assert.equal(wav.size, 44 + 2 * 18 * 48000)
   const hits = starts.flatMap(([b, time], index) => typeof b === 'object' ? [[time, offsets[index]]] : [])
   assert.deepEqual(hits, [[5.625, 0], [11.625, 0], [0, 0.375], [5.625, 0]])
+})
+
+test('the three exercises share the sixteenth grid and every gesture is reachable on each slot', () => {
+  for (const [name, hits] of [['pulse', [0, 4, 8, 12]], ['syncopation', [0, 4, 6, 10, 12, 14]],
+    ['offbeat', [2, 6, 10, 14]], ['empty', []]]) {
+    const pattern = strumBar(name)
+    assert.equal(pattern.length, 16)
+    assert.deepEqual(pattern.flatMap((stroke, i) => stroke === 'air' ? [] : [i]), hits)
+    for (const i of hits) assert.equal(pattern[i], i % 4 ? 'up' : 'down')
+  }
+  for (let i = 0; i < 16; i++) {
+    let stroke = 'air'
+    const seen = new Set()
+    for (let n = 0; n < 4; n++) seen.add(stroke = nextStrum(stroke, i))
+    assert.equal(stroke, 'air')
+    assert.deepEqual(seen, new Set(['down', 'up', 'air', 'rest']))
+  }
+})
+
+test('air sustains, rest cuts and an upstroke uses only the sounding strings in reverse', async () => {
+  const strums = strumBar('empty')
+  strums[0] = 'down'
+  strums[6] = 'up'
+  strums[8] = 'rest'
+  const piece = { ...song('D'), strums }
+  const { attacks } = planSong(piece).steps[0]
+  assert.deepEqual(attacks.map(a => a.note.number), [4, 3, 2, 1, 1, 2, 3, 4])
+  assert.deepEqual(attacks.map(a => a.release), [.75, .75, .75, .75, 1, 1, 1, 1])
+  const events = await readMidi(renderMidi(piece))
+  assert.deepEqual(events.filter(e => e[1] === 0x90).map(e => e[2]), [50, 57, 62, 66, 66, 62, 57, 50])
+  assert.deepEqual(events.filter(e => e[1] === 0x80).map(e => e[0]), [1440, 1440, 1440, 1440, 1920, 1920, 1920, 1920])
+  assert.deepEqual(events.at(-1).slice(0, 2), [3840, 47])
+})
+
+test('a single grid respects thirds and every chord boundary at all supported tempos', () => {
+  for (const bpm of [40, 83, 180]) {
+    const piece = song('E | Am D | E Em E7 | C G Am F', 'strum', bpm)
+    const full = strumBar('empty').fill('down')
+    const { steps, grid } = planSong({ ...piece, strums: full })
+    assert.equal(grid.length, 64)
+    const starts = []
+    for (const { start, length, attacks } of steps) {
+      for (const { delay, release, note } of attacks) {
+        assert.ok(delay >= 0 && delay < release && release <= length + 1e-9)
+        if (note.number === attacks[0].note.number) starts.push(start + delay)
+      }
+    }
+    assert.equal(starts.length, 64)
+    starts.forEach((when, i) => assert.ok(Math.abs(when - i * 15 / bpm) < 1e-9))
+    const strums = strumBar('empty')
+    strums[0] = 'down'
+    const thirds = planSong({ ...song('E G Am', 'strum', bpm), strums }).steps
+    assert.ok(thirds[0].attacks.every(a => a.release === 80 / bpm))
+    assert.ok(thirds.slice(1).every(step => step.attacks.length === 0))
+  }
+})
+
+for (const bars of [1, 2, 4]) {
+  test(`guitar and percussion repeat together every ${bars} bars and stop at the chart ending`, async () => {
+    const strums = Array(bars * 16).fill('air')
+    const drums = newPattern(bars)
+    strums[strums.length - 1] = 'up'
+    drums.at(-1).push('hat')
+    const piece = { ...song('D | D | D | D | D | D | D | D | D', 'strum', 83), strums, drums }
+    const events = await readMidi(renderMidi(piece))
+    const expected = []
+    for (let bar = bars; bar <= 9; bar += bars) expected.push(bar * 3840 - 240)
+    assert.deepEqual(events.filter(e => e[1] === 0x99).map(e => e[0]), expected)
+    assert.deepEqual(events.filter(e => e[1] === 0x90 && e[2] === 66).map(e => e[0]), expected)
+    assert.equal(events.at(-1)[0], 3840 * 9)
+  })
+}
+
+test('live and WAV render identical strums and cuts through chord changes', async t => {
+  const { starts, stops, advance, painted } = mockAudio(t)
+  const strums = strumBar('syncopation')
+  strums[7] = 'rest'
+  const piece = { ...song('D Am | E G F', 'strum', 120), strums }
+  playSong(piece, false, index => painted.push(index), () => painted.push('end'), assert.fail)
+  await advance(4200)
+  assert.deepEqual(painted, [0, 1, 2, 3, 4, 'end'])
+  const count = starts.length
+  const before = stops.length
+  assert.ok(count > 40)
+  globalThis.OfflineAudioContext = class {
+    destination = { context: audioContext() }
+    createGain() { return audioContext().createGain() }
+    async startRendering() { return { getChannelData: () => new Float32Array(48000 * 4) } }
+  }
+  await renderWav(piece)
+  assert.equal(starts.length, count * 2)
+  for (let i = 0; i < count; i++) {
+    assert.equal(starts[count + i][0], starts[i][0])
+    assert.ok(Math.abs(starts[count + i][1] + .035 - starts[i][1]) < 1e-9)
+    assert.ok(Math.abs(stops[before + i] + .035 - stops[i]) < 1e-9)
+  }
+})
+
+test('edits repair the look-ahead queue and a ringing stroke without retriggering it', async t => {
+  const { starts, stops, advance } = mockAudio(t)
+  const strums = strumBar('empty')
+  strums[0] = 'down'
+  let refresh
+  const slots = []
+  const cancel = playSong({ ...song('D'), strums, drums: newPattern(1) }, true, () => {},
+    assert.fail, assert.fail, undefined, undefined, step => slots.push(step), {
+      guitar: () => true, drums: () => true, ready(fn) { refresh = fn },
+    })
+  await advance(100)
+  assert.equal(starts.length, 4)
+  strums[1] = 'rest'
+  refresh()
+  assert.deepEqual(stops.slice(-4), Array(4).fill(.16))
+  strums[1] = 'up'
+  refresh()
+  assert.equal(starts.length, 8)
+  assert.deepEqual(starts[4], ['s1-f2', .16])
+  const before = stops.length
+  strums[1] = 'air'
+  refresh()
+  const changes = stops.slice(before)
+  assert.equal(changes.filter(time => time === undefined).length, 4) // cancel future upstroke
+  assert.equal(changes.filter(time => time === 2.035).length, 4) // sustain current downstroke
+  await advance(300)
+  assert.equal(starts.length, 8)
+  assert.deepEqual(slots, [0, 1, 2])
+  strums[0] = 'air'
+  strums[4] = 'rest'
+  refresh()
+  assert.deepEqual(stops.slice(-4), Array(4).fill(.535))
+  cancel()
+  refresh()
+  await advance(3000)
+  assert.deepEqual(slots, [0, 1, 2])
+  assert.equal(starts.length, 8)
 })

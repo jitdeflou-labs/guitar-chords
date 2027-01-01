@@ -158,3 +158,68 @@
   #step-pages button { min-width: 38px; }
   .step-label[data-track] { font-size: .74rem; }
 }
+
+/* A single time axis for the two instruments. The same buttons retain
+   focus and their values while the two halves reflow. */
+.sequencer { scroll-margin-top: .5rem; }
+#toggle-lab[aria-expanded=true] { background: var(--tint); }
+#strum-lab { margin-top: .85rem; }
+.lab-tools, .lab-mix, .lab-listen, #lab-key, #lab-key span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.lab-tools { gap: .65rem; font-size: .95rem; }
+.lab-listen { margin-left: auto; }
+#lab-play { min-width: 6.4em; }
+#lab-repeat { padding: .4rem; min-width: 44px; }
+#lab-chord { color: var(--green); font-size: 1.4rem; min-width: 3em; text-align: center; }
+#strum-preset, .lab-mix button {
+  font: inherit;
+  font-weight: 600;
+  padding-inline: .7em;
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  min-height: 44px;
+  max-width: 100%;
+  cursor: pointer;
+}
+#strum-preset, .lab-mix button[aria-pressed=false] { background: var(--light); color: var(--green); }
+#strum-preset:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.lab-mix button[aria-pressed=false] { text-decoration: line-through; }
+#lab-key { margin-top: .65rem; column-gap: 1rem; font-size: .9rem; }
+#lab-key b { color: var(--green); font-size: 1.36rem; line-height: 1; }
+#lab-key span:nth-child(3) b { border: 1px dashed currentColor; border-radius: 4px; padding: 0 .12em; }
+#lab-key span:nth-child(4) b { color: #92351f; }
+#lab-key span:last-child { color: var(--muted); }
+#lab-tip { margin-top: .35rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+#step-grid:not(.with-strums) [data-track=guitar] { display: none; }
+[data-track=guitar] { --voice: var(--green); }
+.step-half button[data-stroke] {
+  isolation: isolate;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--green);
+  min-height: max(50px, 3rem);
+}
+.step-half button[data-stroke]::before { z-index: -1; background: var(--tint); border-color: var(--green); }
+.step-half button[data-stroke=down] { color: white; }
+.step-half button[data-stroke=down]::before { background: var(--green); }
+.step-half button[data-stroke=air] { color: var(--muted); font-weight: 400; }
+.step-half button[data-stroke=air]::before { background: var(--light); border-style: dashed; border-color: var(--muted); }
+.step-half button[data-stroke=rest] { color: #92351f; }
+.step-half button[data-stroke=rest]::before { background: #fce7dc; border-color: currentColor; }
+.eighths .step-half { --beat: repeat(2, minmax(0, 1fr)); }
+.eighths .step-half > :is(:nth-child(9n + 3), :nth-child(9n + 5), :nth-child(9n + 7), :nth-child(9n)) { display: none; }
+.eighths .step-half > :nth-child(9n + 6) { grid-column: -3; }
+@container (41rem < width <= 52rem) {
+  #step-grid.with-strums:not(.eighths) { grid-template-columns: minmax(0, 1fr); row-gap: .8rem; }
+  .with-strums:not(.eighths) .step-half + .step-half { grid-template-columns: var(--label) var(--beat) var(--gap) var(--beat); }
+  .with-strums:not(.eighths) .step-half + .step-half .step-label { display: flex; }
+}
+@container (max-width: 41rem) {
+  .lab-listen { margin-left: 0; }
+  .lab-mix button, .lab-tools .segmented button { padding-inline: .55em; }
+  .step-half button[data-stroke] { font-size: min(1.4rem, 6cqi); }
+}

@@ -70,7 +70,7 @@ function fit(text: string, maxSize: number) {
 function header(song: Song, page: Page) {
   page.text('Mi La Re', margin, 42, 16, 3, green)
   const count = song.bars.length
-  const mode = song.mode === 'strum' ? 'Rasgueo' : 'Arpegio'
+  const mode = song.strums ? 'Patrón' : song.mode === 'strum' ? 'Rasgueo' : 'Arpegio'
   page.text(`${count} ${count === 1 ? 'compás' : 'compases'}    ·    4/4    ·    ${song.bpm} BPM    ·    ${mode}`, 342, 41, 10, 2, green)
   page.line(margin, 54, 570, 54, 1, green)
   const title = song.title.trim() || 'Mi progresión'
